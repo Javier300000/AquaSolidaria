@@ -385,7 +385,8 @@ function renderPumps(){
   $('pumpsOff').disabled=!enabled;
   if(fresh&&number(d.arranque)&&number(d.paro)){
     const limit=number(d.tiempoMax)&&d.tiempoMax>0?` Cada bomba se apaga sola tras ${d.tiempoMax} s encendida.`:'';
-    text('pumpRules',`En automático, las bombas se encienden solas cuando el tinaco principal llega a ${d.arranque}% y se apagan si baja de ${d.paro}%. «Apagar» las deja apagadas hasta que presiones «Encender».${limit}`);
+    const viv=number(d.rearmeVivienda)&&number(d.llenoVivienda)?`Cada bomba llena su vivienda cuando esta baja de ${d.rearmeVivienda}% y se apaga al llegar a ${d.llenoVivienda}%. `:'';
+    text('pumpRules',`${viv}Solo bombean si el tinaco principal tiene al menos ${d.arranque}% (se detienen abajo de ${d.paro}%). «Apagar» las deja apagadas hasta que presiones «Encender».${limit}`);
   }
   text('pumpMessage',!fresh&&!pumpMessage?'Las bombas se controlan cuando el ESP32 está en línea.':pumpMessage);
 }
