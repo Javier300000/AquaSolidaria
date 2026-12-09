@@ -1092,3 +1092,11 @@ button.primary,button.outline,button.ghost{display:inline-flex;align-items:cente
 
 /* 4.1: tarjeta de conectividad, misma estética Marea. */
 .wifi-panel{display:grid;gap:18px;margin-bottom:20px}.wifi-heading{display:flex;gap:15px;align-items:center}.wifi-heading h2{margin:4px 0}.wifi-heading p{margin:0}.wifi-current{padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,var(--soft),var(--panel));display:grid;gap:4px}.wifi-current strong{font-size:1.35rem;overflow-wrap:anywhere}.wifi-current span,.wifi-current small,.wifi-profiles small{color:var(--muted);font-size:.82rem}.wifi-profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wifi-profiles>div{border:1px solid var(--line);border-radius:16px;padding:15px;display:grid;gap:10px;min-width:0}.wifi-profiles strong{overflow-wrap:anywhere}.wifi-profiles button{width:100%}.wifi-help{border-top:1px solid var(--line);padding-top:16px}.wifi-help p{line-height:1.65}.wifi-local{display:inline-block;color:var(--accent);font-weight:700;padding:10px 0}.wifi-status{margin:0;padding:12px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:.88rem}@media(max-width:560px){.wifi-profiles{grid-template-columns:1fr}.wifi-heading{align-items:flex-start}}
+
+/* 4.2 · Control de bombas */
+.pump-card small{display:block;line-height:1.4}
+.pump-card strong.off{color:var(--muted,inherit)}
+.pump-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.pump-actions button{min-height:44px}
+.pump-stop{width:100%;margin-top:18px;min-height:46px}
+.pump-message{margin-top:10px;min-height:1.4em}

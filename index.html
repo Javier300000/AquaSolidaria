@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#083b50">
   <title>AquaSolidaria · Gestión inteligente del agua</title>
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=6">
   <!-- type=module permite importar funciones de Firebase y de nuestros archivos JS. -->
-  <script type="module" src="app.js?v=4"></script>
+  <script type="module" src="app.js?v=6"></script>
 </head>
 <body>
   <!-- 01. PORTADA: visible antes de autenticar. No contiene datos privados. -->
@@ -65,7 +65,7 @@
         <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C13 9 6 14 6 21a10 10 0 0 0 20 0C26 14 19 9 16 3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 21c3-3 5 3 8 0s5-3 7-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Aqua<span class="accent">Solidaria</span><small>GESTIÓN INTELIGENTE DEL AGUA</small></span></a>
         <div class="top-actions"><span id="connection" class="pill neutral" role="status">Sin lectura</span><div class="identity"><span data-icon="user"></span><strong id="roleLabel">Usuario</strong></div><button id="themeButton" class="ghost icon-button" aria-label="Cambiar tema"><span data-icon="theme"></span></button><button id="logout" class="outline exit-button" aria-label="Cerrar sesión"><span data-icon="logout"></span><span class="exit-label">Salir</span></button><button id="menuToggle" class="ghost mobile icon-button" aria-label="Abrir menú" aria-controls="topNavigation" aria-expanded="false"><span data-icon="menu"></span></button></div>
       </div>
-      <div id="topNavigation" class="top-navigation"><nav id="navigation" aria-label="Menú principal"></nav><span class="nav-edition"><span data-icon="waves"></span> Edición Marea · 4.0</span></div>
+      <div id="topNavigation" class="top-navigation"><nav id="navigation" aria-label="Menú principal"></nav><span class="nav-edition"><span data-icon="waves"></span> Edición Marea · 4.2</span></div>
     </header>
     <div id="overlay" class="overlay" hidden></div>
     <main class="workspace">
@@ -190,17 +190,21 @@
 </section>
         <section id="distribution" class="page" hidden>
 <div class="heading">
-<div><span class="eyebrow">OPERACIÓN</span><h1>Distribución de agua</h1><p class="muted">Una bomba manual, dos ramales de distribución.</p>
+<div><span class="eyebrow">OPERACIÓN</span><h1>Distribución de agua</h1><p class="muted">Dos bombas independientes controladas por el ESP32.</p>
 </div>
 </div>
-<div class="notice">Bomba manual: el ESP32 no puede apagarla. Supervisa los tanques físicamente.</div>
+<div class="notice" id="pumpRules">En automático, las bombas se encienden solas cuando el tinaco principal llega a 50% y se apagan si baja de 15%. «Apagar» las deja apagadas hasta que presiones «Encender».</div>
 <p id="realDistribution" class="notice">Distribución pendiente de calibración</p>
 <div class="two-grid">
-<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Ramal 1</h2><p>Vivienda 1</p><strong id="pump1State">Sin configurar</strong><button disabled class="outline">Control no habilitado</button>
+<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 1</h2><p>Ramal hacia vivienda 1</p><strong id="pump1State">Sin confirmación</strong><small id="pump1Reason" class="muted">El estado aparece cuando el ESP32 lo confirma.</small>
+<div class="pump-actions"><button id="pump1On" class="primary" type="button" disabled>Encender</button><button id="pump1Off" class="outline" type="button" disabled>Apagar</button></div>
 </article>
-<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Ramal 2</h2><p>Vivienda 2</p><strong id="pump2State">Sin configurar</strong><button disabled class="outline">Control no habilitado</button>
+<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 2</h2><p>Ramal hacia vivienda 2</p><strong id="pump2State">Sin confirmación</strong><small id="pump2Reason" class="muted">El estado aparece cuando el ESP32 lo confirma.</small>
+<div class="pump-actions"><button id="pump2On" class="primary" type="button" disabled>Encender</button><button id="pump2Off" class="outline" type="button" disabled>Apagar</button></div>
 </article>
 </div>
+<button id="pumpsOff" class="outline pump-stop" type="button" disabled>Apagar ambas bombas</button>
+<p id="pumpMessage" class="muted pump-message" role="status"></p>
 </section>
         <section id="housing" class="page" hidden>
 <div class="heading">
@@ -273,7 +277,7 @@
 </article>
 </section>
       </div>
-<footer class="app-footer"><span data-icon="waves"></span> AquaSolidaria · Cada gota cuenta · Edición Marea 4.1</footer>
+<footer class="app-footer"><span data-icon="waves"></span> AquaSolidaria · Cada gota cuenta · Edición Marea 4.2</footer>
     </main>
   </div>
   <noscript>Activa JavaScript para utilizar AquaSolidaria.</noscript>

@@ -1,8 +1,9 @@
 /** AQUASOLIDARIA · LÓGICA DE LA INTERFAZ
  * 01. Roles y estado; 02. Navegación; 03. Telemetría; 04. Historial;
  * 05. Sesiones y Firebase; 06. Demostración; 07. Eventos del navegador.
- * No se escriben comandos físicos en esta versión. Las reglas del servidor
- * son la seguridad real; ocultar botones en JavaScript no concede permisos.
+ * 4.2: la página solo PIDE encender o apagar bombas (/controlBombas); el ESP32
+ * decide con sus protecciones y confirma el estado real en /bombas.
+ * Las reglas del servidor son la seguridad real; ocultar botones no concede permisos.
  */
 
 // 01. Utilidades y estado de la aplicación.
@@ -232,7 +233,7 @@ function startListeners() {
   listen('.info/connected', value=>{connected=value===true; renderDevice(); if(role?.house&&!connected) renderHouse(null);});
   listen('.info/serverTimeOffset', value=>{offset=number(value)?value:0; renderDevice();});
   if(role.house) listen('viviendas/'+role.house, value=>{houseData=value; renderHouse(value);});
-  else { listen('dispositivo', receiveDevice); listen('sensores', value=>{sensorData=value;renderRealSensors();}); }
+  else { listen('dispositivo', receiveDevice); listen('sensores', value=>{sensorData=value;renderRealSensors();}); listen('bombas', value=>{pumpData=value;renderPumps();}); }
   if(role.name==='Administrador') listen('wifiControl/estado', value=>{wifiState=value;renderWifi();});
 }
 let houseData = null, sensorData = null;
@@ -333,7 +334,7 @@ async function cambiarWifi(slot){
 }
 $('wifiSwitch1').addEventListener('click',()=>cambiarWifi(1));
 $('wifiSwitch2').addEventListener('click',()=>cambiarWifi(2));
-setInterval(()=>{if(role){renderDevice();renderWifi();if(role.house)renderHouse(houseData);else if(!demo)renderRealSensors();}},1000);
+setInterval(()=>{if(role){renderDevice();renderWifi();if(role.house)renderHouse(houseData);else if(!demo){renderRealSensors();renderPumps();}}},1000);
 initFirebase();
 
 // Lecturas reales, independientes del laboratorio de demostración.
@@ -346,12 +347,61 @@ function renderRealSensors(){
  tank('mainWater','mainLevel',p.nivel);tank('water1','level1',a.nivel);tank('water2','level2',b.nivel);
  text('mainLevelNote',cm(p.distanciaCm));text('note1',cm(a.distanciaCm));text('note2',cm(b.distanciaCm));
  text('availableWater',number(p.volumen)?p.volumen.toFixed(2)+' L':'—');text('waterMetricNote','Volumen sujeto a calibración');
- text('networkMode',fresh?'Monitoreo manual':'Sin lectura reciente');
+ text('networkMode',fresh?'Control automático':'Sin lectura reciente');
  text('sensorUltra',[p,a,b].map(x=>cm(x.distanciaCm)).join(' / '));
  const contact=x=>typeof x.flotador==='boolean'?(x.flotador?'Contacto cerrado':'Contacto abierto'):'Sin lectura';
  text('sensorFloat1',contact(a));text('sensorFloat2',contact(b));
  const flow=x=>number(x.caudal)?x.caudal.toFixed(2)+' L/min':number(x.pulsos)?x.pulsos+' pulsos (sin calibrar)':'—';
  text('sensorFlow','V1: '+flow(a)+' · V2: '+flow(b));
- for(const [i,x] of [[1,a],[2,b]]){text('pump'+i+'State',number(x.frecuenciaHz)?(x.frecuenciaHz>0?'Flujo detectado':'Sin pulsos'):'Sin lectura');$('flow'+i).classList.toggle('active',number(x.frecuenciaHz)&&x.frecuenciaHz>0);$('pumpMark'+i).classList.remove('running');}
+ for(const [i,x] of [[1,a],[2,b]]){$('flow'+i).classList.toggle('active',number(x.frecuenciaHz)&&x.frecuenciaHz>0);}
  text('realDistribution',number(a.litros)&&number(b.litros)&&a.litros+b.litros>0?'V1: '+(100*a.litros/(a.litros+b.litros)).toFixed(1)+'% · V2: '+(100*b.litros/(a.litros+b.litros)).toFixed(1)+'% (desde arranque)':'Distribución pendiente de calibración o flujo');
 }
+
+// 09. Bombas: la página envía una orden numérica y espera la confirmación real.
+// Orden = (hora del servidor en ms) * 10 + acción (1 = encender, 2 = apagar).
+let pumpData=null, pumpSending=false, pumpMessage='', pumpPending=null;
+const canPump=()=>!demo&&firebase&&['Administrador','Operador'].includes(role?.name);
+function renderPumps(){
+  if(demo||!role||role.house)return;
+  const d=pumpData;
+  const fresh=connected&&freshness()==='online'&&number(d?.ultimaActualizacion)&&Math.abs(Date.now()+offset-d.ultimaActualizacion)<=20000;
+  const enabled=fresh&&!pumpSending&&canPump();
+  if(pumpPending){
+    const done=pumpPending.targets.every(n=>d?.['bomba'+n]?.ultimaOrden===pumpPending.id);
+    if(done){pumpMessage='Orden recibida por el ESP32.';pumpPending=null;}
+    else if(Date.now()-pumpPending.start>15000){pumpMessage='El ESP32 no confirmó la orden. Revisa que esté en línea.';pumpPending=null;}
+  }
+  for(const n of [1,2]){
+    const p=fresh?(d['bomba'+n]||{}):{};
+    const on=p.encendida===true;
+    text('pump'+n+'State',!fresh?'Sin confirmación':on?'Encendida':p.solicitada===true?'En automático':'Apagada');
+    $('pump'+n+'State').classList.toggle('off',!on);
+    text('pump'+n+'Reason',fresh?display(p.motivo):'El estado aparece cuando el ESP32 lo confirma.');
+    $('pump'+n+'On').disabled=!enabled||(p.solicitada===true&&p.bloqueoTiempo!==true);
+    $('pump'+n+'Off').disabled=!enabled||(p.solicitada===false&&!on);
+    $('pumpMark'+n).classList.toggle('running',on);
+    if(on)$('flow'+n).classList.add('active');
+  }
+  $('pumpsOff').disabled=!enabled;
+  if(fresh&&number(d.arranque)&&number(d.paro)){
+    const limit=number(d.tiempoMax)&&d.tiempoMax>0?` Cada bomba se apaga sola tras ${d.tiempoMax} s encendida.`:'';
+    text('pumpRules',`En automático, las bombas se encienden solas cuando el tinaco principal llega a ${d.arranque}% y se apagan si baja de ${d.paro}%. «Apagar» las deja apagadas hasta que presiones «Encender».${limit}`);
+  }
+  text('pumpMessage',!fresh&&!pumpMessage?'Las bombas se controlan cuando el ESP32 está en línea.':pumpMessage);
+}
+async function sendPump(targets,code){
+  if(!canPump()||pumpSending)return;
+  if(freshness()!=='online'){pumpMessage='El ESP32 no está en línea; la orden no se envió.';renderPumps();return;}
+  const token=generation;
+  const id=Math.floor(Date.now()+offset)*10+code;
+  const updates={};for(const n of targets)updates['bomba'+n]=id;
+  pumpSending=true;pumpMessage='Orden enviada. Esperando confirmación del ESP32…';pumpPending={id,targets,start:Date.now()};renderPumps();
+  try{await firebase.update(firebase.ref(firebase.db,'controlBombas'),updates);}
+  catch(error){if(token===generation){pumpPending=null;pumpMessage='No se pudo enviar la orden: '+(error.code||'revisa las reglas de Firebase');}}
+  finally{if(token===generation){pumpSending=false;renderPumps();}}
+}
+$('pump1On').addEventListener('click',()=>sendPump([1],1));
+$('pump1Off').addEventListener('click',()=>sendPump([1],2));
+$('pump2On').addEventListener('click',()=>sendPump([2],1));
+$('pump2Off').addEventListener('click',()=>sendPump([2],2));
+$('pumpsOff').addEventListener('click',()=>sendPump([1,2],2));
