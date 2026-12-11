@@ -1091,7 +1091,6 @@ button.primary,button.outline,button.ghost{display:inline-flex;align-items:cente
 .hero-features [data-icon]{border:0;background:none;padding:0;display:inline-flex}.login.panel{border:0;border-radius:0;box-shadow:none}.signal-summary{padding:14px 16px}.topbar .exit-button{flex-shrink:0}
 
 /* 4.1: tarjeta de conectividad, misma estética Marea. */
-.wifi-panel{display:grid;gap:18px;margin-bottom:20px}.wifi-heading{display:flex;gap:15px;align-items:center}.wifi-heading h2{margin:4px 0}.wifi-heading p{margin:0}.wifi-current{padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(120deg,var(--soft),var(--panel));display:grid;gap:4px}.wifi-current strong{font-size:1.35rem;overflow-wrap:anywhere}.wifi-current span,.wifi-current small,.wifi-profiles small{color:var(--muted);font-size:.82rem}.wifi-profiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.wifi-profiles>div{border:1px solid var(--line);border-radius:16px;padding:15px;display:grid;gap:10px;min-width:0}.wifi-profiles strong{overflow-wrap:anywhere}.wifi-profiles button{width:100%}.wifi-help{border-top:1px solid var(--line);padding-top:16px}.wifi-help p{line-height:1.65}.wifi-local{display:inline-block;color:var(--accent);font-weight:700;padding:10px 0}.wifi-status{margin:0;padding:12px;border-radius:12px;background:var(--soft);color:var(--ink);font-size:.88rem}@media(max-width:560px){.wifi-profiles{grid-template-columns:1fr}.wifi-heading{align-items:flex-start}}
 
 /* 4.2 · Control de bombas */
 .pump-card small{display:block;line-height:1.4}
@@ -1100,3 +1099,80 @@ button.primary,button.outline,button.ghost{display:inline-flex;align-items:cente
 .pump-actions button{min-height:44px}
 .pump-stop{width:100%;margin-top:18px;min-height:46px}
 .pump-message{margin-top:10px;min-height:1.4em}
+
+/* 5.0 · Edición Marea: control de bombas en Inicio, alertas, diagnóstico e historial de niveles */
+:root{--ok:#178a5b;--warn:#b7791f;--bad:var(--danger);--l0:#007f91;--l1:#d6539b;--l2:#2f9e44}
+:root[data-theme=dark]{--ok:#5bd69a;--warn:#f2c14e;--l0:#5ee3df;--l1:#ff8cc6;--l2:#7be08f}
+.side-stack{display:grid;gap:18px;align-content:start;min-width:0}
+.quick-pumps,.quick-alerts{padding:clamp(16px,2.5vw,24px)}
+.pump-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.pump-row:last-of-type{border-bottom:0}
+.pump-row-copy{display:grid;gap:2px;min-width:0}
+.pump-row-copy span{font-weight:700;color:var(--accent)}
+.pump-row-copy span.off{color:var(--muted)}
+.pump-row-copy small{color:var(--muted);font-size:.8rem;line-height:1.35}
+.pump-row-actions{grid-column:2;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.small-button{min-height:40px;padding:8px 14px;font-size:.88rem}
+.pump-dot{width:12px;height:12px;border-radius:50%;background:var(--line);box-shadow:0 0 0 4px var(--soft)}
+.pump-dot[data-state=on]{background:var(--aqua);animation:pumpPulse 1.6s ease-in-out infinite}
+.pump-dot[data-state=auto]{background:var(--accent);opacity:.55}
+.pump-dot[data-state=off]{background:var(--muted)}
+.pump-dot[data-state=bad]{background:var(--bad)}
+@keyframes pumpPulse{0%,100%{box-shadow:0 0 0 3px #16b6bc33}50%{box-shadow:0 0 0 8px #16b6bc12}}
+.quick-pumps .pump-stop{margin-top:12px}
+.alert-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.alert-item{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;align-items:start;padding:12px 14px;border:1px solid var(--line);border-left:4px solid var(--muted);border-radius:14px;background:var(--panel)}
+.alert-item b{display:block;font-size:.95rem}
+.alert-item small{display:block;color:var(--muted);line-height:1.4;margin-top:2px}
+.alert-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;background:var(--soft)}
+.alert-icon svg{width:18px;height:18px}
+.alert-item.ok{border-left-color:var(--ok)}.alert-item.ok .alert-icon{color:var(--ok)}
+.alert-item.info{border-left-color:var(--accent)}.alert-item.info .alert-icon{color:var(--accent)}
+.alert-item.warn{border-left-color:var(--warn)}.alert-item.warn .alert-icon{color:var(--warn)}
+.alert-item.bad{border-left-color:var(--bad)}.alert-item.bad .alert-icon{color:var(--bad)}
+.alert-list.large .alert-item{padding:16px 18px}
+.wide-signal{margin-top:18px}
+.signal-layout{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px;align-items:start}
+.sensor-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.sensor-card{display:grid;gap:14px;padding:20px}
+.sensor-head{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center}
+.sensor-head h2{margin:0;font-size:1.1rem}
+.sensor-head small{color:var(--muted);font-size:.78rem}
+.sensor-head .status-chip{grid-column:1/-1;justify-self:start}
+.status-chip{display:inline-block;padding:5px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--soft);color:var(--muted)}
+.status-chip.ok{color:var(--ok)}.status-chip.warn{color:var(--warn)}.status-chip.bad{color:var(--bad)}
+.sensor-level{display:grid;gap:8px}
+.sensor-level strong{font-size:2.2rem;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--aqua),var(--accent));border-radius:inherit;transition:width .8s ease}
+.sensor-facts{margin:0;display:grid;gap:0}
+.sensor-facts div{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:.88rem}
+.sensor-facts dt{color:var(--muted)}
+.sensor-facts dd{margin:0;font-weight:650;text-align:right;font-variant-numeric:tabular-nums}
+.echo-meter{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.echo-meter i{height:8px;border-radius:4px;background:var(--soft);border:1px solid var(--line)}
+.echo-meter i.on{background:var(--aqua);border-color:var(--aqua)}
+.help-list{margin:10px 0 0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
+.help-list code,.help-panel code{background:var(--soft);padding:2px 6px;border-radius:6px;font-size:.88em}
+.mini-level{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;margin:4px 0 2px;font-size:.86rem;color:var(--muted)}
+.mini-level b{color:var(--ink);font-variant-numeric:tabular-nums}
+.house-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:18px;align-items:stretch;margin-bottom:18px}
+.house-tank-card{display:grid;place-items:center;gap:12px;padding:28px}
+.house-tank{width:170px;height:170px;border-radius:30px 30px 24px 24px}
+.house-tank strong{font-size:2.2rem}
+.house-metrics{grid-template-columns:1fr!important;margin:0}
+.house-metrics .metric{min-height:0}
+.levels-panel{padding:clamp(16px,2.5vw,24px)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:.82rem;color:var(--muted)}
+.lg::before{content:'';display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.lg0::before{background:var(--l0)}.lg1::before{background:var(--l1)}.lg2::before{background:var(--l2)}
+.levels-chart{width:100%;height:210px;display:block;margin-top:10px}
+.level-line{fill:none;stroke-width:2.6;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.level-line.l0{stroke:var(--l0)}.level-line.l1{stroke:var(--l1)}.level-line.l2{stroke:var(--l2)}
+.table-wrap h2{margin:0 0 12px}
+@media(max-width:1100px){.sensor-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:900px){.signal-layout{grid-template-columns:1fr}.house-layout{grid-template-columns:1fr}}
+@media(max-width:640px){.sensor-grid{grid-template-columns:1fr}.pump-row-actions .small-button{flex:1}.levels-chart{height:170px}}
+.wide-signal #signalChart{width:100%;height:150px;display:block}
+.wide-signal .chart-line,.wide-signal .chart-grid{vector-effect:non-scaling-stroke}
+.wide-signal .chart-empty{height:150px}

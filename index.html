@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#083b50">
   <title>AquaSolidaria · Gestión inteligente del agua</title>
-  <link rel="stylesheet" href="styles.css?v=7">
+  <link rel="stylesheet" href="styles.css?v=9">
   <!-- type=module permite importar funciones de Firebase y de nuestros archivos JS. -->
-  <script type="module" src="app.js?v=7"></script>
+  <script type="module" src="app.js?v=9"></script>
 </head>
 <body>
   <!-- 01. PORTADA: visible antes de autenticar. No contiene datos privados. -->
@@ -65,7 +65,7 @@
         <a class="brand" href="#"><span class="logo"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C13 9 6 14 6 21a10 10 0 0 0 20 0C26 14 19 9 16 3Z" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M9 21c3-3 5 3 8 0s5-3 7-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span><span>Aqua<span class="accent">Solidaria</span><small>GESTIÓN INTELIGENTE DEL AGUA</small></span></a>
         <div class="top-actions"><span id="connection" class="pill neutral" role="status">Sin lectura</span><div class="identity"><span data-icon="user"></span><strong id="roleLabel">Usuario</strong></div><button id="themeButton" class="ghost icon-button" aria-label="Cambiar tema"><span data-icon="theme"></span></button><button id="logout" class="outline exit-button" aria-label="Cerrar sesión"><span data-icon="logout"></span><span class="exit-label">Salir</span></button><button id="menuToggle" class="ghost mobile icon-button" aria-label="Abrir menú" aria-controls="topNavigation" aria-expanded="false"><span data-icon="menu"></span></button></div>
       </div>
-      <div id="topNavigation" class="top-navigation"><nav id="navigation" aria-label="Menú principal"></nav><span class="nav-edition"><span data-icon="waves"></span> Edición Marea · 4.2</span></div>
+      <div id="topNavigation" class="top-navigation"><nav id="navigation" aria-label="Menú principal"></nav><span class="nav-edition"><span data-icon="waves"></span> Edición Marea · 5.0</span></div>
     </header>
     <div id="overlay" class="overlay" hidden></div>
     <main class="workspace">
@@ -73,211 +73,254 @@
         <div class="breadcrumb"><span data-icon="drop"></span> AquaSolidaria <span class="crumb-slash">/</span> <span id="crumb">General</span></div>
 
         <div id="demoBanner" class="notice demo" hidden>Modo demostración · Todos los valores de esta sesión son ficticios. No se envían órdenes al ESP32.</div>
-        <div id="errorBanner" class="notice error" role="status" hidden>
-</div>
-        <!-- 03. RESUMEN: telemetría real de /dispositivo y futuras mediciones. -->
+        <div id="errorBanner" class="notice error" role="status" hidden></div>
+
+        <!-- 03. INICIO: estado del ESP32, niveles reales, bombas y alertas. -->
         <section class="page" id="overview">
-<div class="heading">
-<div><span class="eyebrow">CENTRO DE MONITOREO</span><h1>Tu sistema de agua<span class="accent">.</span></h1><p class="muted">Supervisa el estado de tu sistema de agua en un solo lugar.</p>
-</div><span id="dateLabel" class="date-chip"></span>
-</div>
+          <div class="heading">
+            <div><span class="eyebrow">CENTRO DE MONITOREO</span><h1>Tu sistema de agua<span class="accent">.</span></h1><p class="muted">Supervisa el estado de tu sistema de agua en un solo lugar.</p></div>
+            <span id="dateLabel" class="date-chip"></span>
+          </div>
           <!-- La banda indica el estado real; no infiere que exista agua circulando. -->
-<div class="system-strip"><span class="status-orb" aria-hidden="true"></span><div><b id="systemHeadline">Esperando telemetría</b><small id="systemDetail">Las mediciones llegarán desde Firebase.</small></div><span class="strip-tag">ESP32 / IoT</span></div>
-<div class="metrics">
-<article class="panel metric"><span class="metric-icon" data-icon="chip"></span><small>Estado del ESP32</small><strong id="deviceState">—</strong><span id="lastUpdate" class="muted">Sin datos</span>
-</article>
-<article class="panel metric"><span class="metric-icon" data-icon="wifi"></span><small>Señal WiFi</small><strong id="rssi">—</strong><span class="muted">Intensidad recibida</span>
-</article>
-<article class="panel metric"><span class="metric-icon" data-icon="clock"></span><small>Tiempo activo</small><strong id="uptime">—</strong><span class="muted">Desde el último reinicio</span>
-</article>
-<article class="panel metric"><span class="metric-icon" data-icon="drop"></span><small>Agua disponible</small><strong id="availableWater">—</strong><span class="muted" id="waterMetricNote">Pendiente de medición</span>
-</article>
-</div>
+          <div class="system-strip"><span class="status-orb" aria-hidden="true"></span><div><b id="systemHeadline">Esperando telemetría</b><small id="systemDetail">Las mediciones llegarán desde Firebase.</small></div><span class="strip-tag">ESP32 / IoT</span></div>
+          <div class="metrics">
+            <article class="panel metric"><span class="metric-icon" data-icon="chip"></span><small>Estado del ESP32</small><strong id="deviceState">—</strong><span id="lastUpdate" class="muted">Sin datos</span></article>
+            <article class="panel metric"><span class="metric-icon" data-icon="drop"></span><small>Tinaco principal</small><strong id="mainMetric">—</strong><span class="muted" id="mainMetricNote">Sin lectura</span></article>
+            <article class="panel metric"><span class="metric-icon" data-icon="pump"></span><small>Bombas</small><strong id="pumpsMetric">—</strong><span class="muted" id="pumpsMetricNote">Sin confirmación</span></article>
+            <article class="panel metric"><span class="metric-icon" data-icon="bell"></span><small>Alertas activas</small><strong id="alertsMetric">—</strong><span class="muted" id="alertsMetricNote">Sin evaluar</span></article>
+          </div>
           <div class="dashboard-grid">
-<article class="panel network">
-<div class="card-title">
-<div><h2 class="icon-heading"><span data-icon="flow"></span> Red de distribución</h2><p>Esquema del prototipo · objetivo 50/50</p>
-</div><span class="pill neutral" id="networkMode">Sin sensores</span>
-</div>
-<div class="network-art">
-<div class="network-grid-bg" aria-hidden="true"></div>
-<div class="tank-unit main-tank">
-<div class="tank">
-<div class="water" id="mainWater" aria-hidden="true">
-  <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
-  <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
-</div><strong id="mainLevel">—</strong>
-</div><b>Tinaco principal</b><small id="mainLevelNote">Sin medición</small>
-</div>
-<div class="pipes">
-<svg viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M200 0 V36 H100 V90 M200 36 H300 V90" class="pipe-base"/><path id="flow1" d="M200 0 V36 H100 V90" class="pipe-flow"/><path id="flow2" d="M200 0 V36 H300 V90" class="pipe-flow"/>
-</svg><span class="pump-mark one" id="pumpMark1"><span class="impeller" data-icon="pump"></span><small>P1</small></span><span class="pump-mark two" id="pumpMark2"><span class="impeller" data-icon="pump"></span><small>P2</small></span>
-</div>
-<div class="houses">
-<div class="tank-unit"><span class="house-roof" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M3 23L24 5l21 18M10 20v7h28v-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
-<div class="tank small-tank">
-<div class="water" id="water1" aria-hidden="true">
-  <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
-  <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
-</div><strong id="level1">—</strong>
-</div><b>Vivienda 1</b><small id="note1">Sin lectura</small>
-</div>
-<div class="tank-unit"><span class="house-roof" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M3 23L24 5l21 18M10 20v7h28v-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
-<div class="tank small-tank">
-<div class="water" id="water2" aria-hidden="true">
-  <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
-  <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
-</div><strong id="level2">—</strong>
-</div><b>Vivienda 2</b><small id="note2">Sin lectura</small>
-</div>
-</div>
-</div><!-- Estos controles solo aparecen en la demostración; nunca escriben en Firebase. -->
-<div id="demoControls" class="demo-controls" hidden>
- <div class="control-heading"><b>Laboratorio visual</b><span>SIMULACIÓN</span></div>
- <label for="demoLevel">Nivel principal <output id="demoLevelValue">73%</output></label>
- <input type="range" id="demoLevel" min="0" max="100" value="73">
- <div class="demo-pumps"><button id="demoPump1" class="outline" aria-pressed="true">Bomba 1 · ON</button><button id="demoPump2" class="outline" aria-pressed="true">Bomba 2 · ON</button></div>
- <button id="demoReset" class="ghost" type="button">Restablecer simulación</button>
- <small>Los niveles secundarios son ejemplos fijos; no es una simulación hidráulica.</small>
-</div><p class="footnote">El reparto es una meta de diseño, no una medición confirmada.</p>
-</article>
-          <article class="panel signal">
-<div class="card-title">
-<div><h2 class="icon-heading"><span data-icon="wifi"></span> Calidad de conexión</h2><p>Últimas 30 muestras de esta sesión</p>
-</div>
-</div>
-<div class="signal-summary"><div><small>Intensidad recibida</small><strong id="signalBig">—</strong></div><div id="signalBars" class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
-<div id="chartEmpty" class="chart-empty">Esperando lecturas reales</div>
-<svg id="signalChart" viewBox="0 0 340 130" role="img" aria-label="Gráfica de intensidad WiFi" hidden><path d="M10 10 H330 M10 65 H330 M10 120 H330" class="chart-grid"/><defs><linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#19b6c2" stop-opacity=".35"/><stop offset="1" stop-color="#19b6c2" stop-opacity="0"/></linearGradient></defs><path id="signalArea" fill="url(#chartGradient)" d=""/><polyline id="signalLine" class="chart-line" points=""/>
-</svg>
-<div class="chart-legend"><span>-100 dBm</span><span>-30 dBm</span>
-</div>
-<dl class="details">
-<div><dt>Red WiFi</dt><dd id="wifiName">—</dd>
-</div>
-<div><dt>Dirección IP</dt><dd id="ipAddress">—</dd>
-</div>
-<div><dt>Dispositivo</dt><dd id="deviceName">—</dd>
-</div>
-</dl>
-</article>
-</div>
+            <article class="panel network">
+              <div class="card-title">
+                <div><h2 class="icon-heading"><span data-icon="flow"></span> Red de distribución</h2><p>Niveles reales enviados por el ESP32</p></div>
+                <span class="pill neutral" id="networkMode">Sin lectura</span>
+              </div>
+              <div class="network-art">
+                <div class="network-grid-bg" aria-hidden="true"></div>
+                <div class="tank-unit main-tank">
+                  <div class="tank">
+                    <div class="water" id="mainWater" aria-hidden="true">
+                      <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
+                      <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+                    </div><strong id="mainLevel">—</strong>
+                  </div><b>Tinaco principal</b><small id="mainLevelNote">Sin medición</small>
+                </div>
+                <div class="pipes">
+                  <svg viewBox="0 0 400 90" preserveAspectRatio="none"><path d="M200 0 V36 H100 V90 M200 36 H300 V90" class="pipe-base"/><path id="flow1" d="M200 0 V36 H100 V90" class="pipe-flow"/><path id="flow2" d="M200 0 V36 H300 V90" class="pipe-flow"/></svg>
+                  <span class="pump-mark one" id="pumpMark1"><span class="impeller" data-icon="pump"></span><small>P1</small></span><span class="pump-mark two" id="pumpMark2"><span class="impeller" data-icon="pump"></span><small>P2</small></span>
+                </div>
+                <div class="houses">
+                  <div class="tank-unit"><span class="house-roof" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M3 23L24 5l21 18M10 20v7h28v-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+                    <div class="tank small-tank">
+                      <div class="water" id="water1" aria-hidden="true">
+                        <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
+                        <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+                      </div><strong id="level1">—</strong>
+                    </div><b>Vivienda 1</b><small id="note1">Sin lectura</small>
+                  </div>
+                  <div class="tank-unit"><span class="house-roof" aria-hidden="true"><svg viewBox="0 0 48 30"><path d="M3 23L24 5l21 18M10 20v7h28v-7" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg></span>
+                    <div class="tank small-tank">
+                      <div class="water" id="water2" aria-hidden="true">
+                        <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
+                        <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+                      </div><strong id="level2">—</strong>
+                    </div><b>Vivienda 2</b><small id="note2">Sin lectura</small>
+                  </div>
+                </div>
+              </div>
+              <!-- Estos controles solo aparecen en la demostración; nunca escriben en Firebase. -->
+              <div id="demoControls" class="demo-controls" hidden>
+                <div class="control-heading"><b>Laboratorio visual</b><span>SIMULACIÓN</span></div>
+                <label for="demoLevel">Nivel principal <output id="demoLevelValue">73%</output></label>
+                <input type="range" id="demoLevel" min="0" max="100" value="73">
+                <div class="demo-pumps"><button id="demoPump1" class="outline" aria-pressed="true">Bomba 1 · ON</button><button id="demoPump2" class="outline" aria-pressed="true">Bomba 2 · ON</button></div>
+                <button id="demoReset" class="ghost" type="button">Restablecer simulación</button>
+                <small>Los niveles de las viviendas son ejemplos fijos; no es una simulación hidráulica.</small>
+              </div>
+            </article>
+            <div class="side-stack">
+              <article class="panel quick-pumps">
+                <div class="card-title"><div><h2 class="icon-heading"><span data-icon="pump"></span> Control de bombas</h2><p>Cada orden la confirma el ESP32</p></div></div>
+                <div class="pump-row" data-pump="1">
+                  <span class="pump-dot" data-pump-dot="1" aria-hidden="true"></span>
+                  <div class="pump-row-copy"><b>Bomba 1 · Vivienda 1</b><span data-pump-state="1">Sin confirmación</span><small data-pump-reason="1">El estado aparece cuando el ESP32 lo confirma.</small></div>
+                  <div class="pump-row-actions"><button class="primary small-button" type="button" data-pump-on="1" disabled>Encender</button><button class="outline small-button" type="button" data-pump-off="1" disabled>Apagar</button></div>
+                </div>
+                <div class="pump-row" data-pump="2">
+                  <span class="pump-dot" data-pump-dot="2" aria-hidden="true"></span>
+                  <div class="pump-row-copy"><b>Bomba 2 · Vivienda 2</b><span data-pump-state="2">Sin confirmación</span><small data-pump-reason="2">El estado aparece cuando el ESP32 lo confirma.</small></div>
+                  <div class="pump-row-actions"><button class="primary small-button" type="button" data-pump-on="2" disabled>Encender</button><button class="outline small-button" type="button" data-pump-off="2" disabled>Apagar</button></div>
+                </div>
+                <button class="outline pump-stop" type="button" data-pumps-off disabled>Apagar ambas bombas</button>
+                <p class="muted pump-message" data-pump-message role="status"></p>
+              </article>
+              <article class="panel quick-alerts">
+                <div class="card-title"><div><h2 class="icon-heading"><span data-icon="bell"></span> Avisos</h2><p>Calculados con los datos más recientes</p></div></div>
+                <ul class="alert-list" id="alertsQuick"></ul>
+              </article>
+            </div>
+          </div>
+          <article class="panel signal wide-signal">
+            <div class="card-title"><div><h2 class="icon-heading"><span data-icon="wifi"></span> Calidad de conexión</h2><p>Últimas 30 muestras de esta sesión</p></div></div>
+            <div class="signal-layout">
+              <div>
+                <div class="signal-summary"><div><small>Intensidad recibida</small><strong id="signalBig">—</strong></div><div id="signalBars" class="signal-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div></div>
+                <div id="chartEmpty" class="chart-empty">Esperando lecturas reales</div>
+                <svg id="signalChart" viewBox="0 0 340 130" preserveAspectRatio="none" role="img" aria-label="Gráfica de intensidad WiFi" hidden><path d="M10 10 H330 M10 65 H330 M10 120 H330" class="chart-grid"/><defs><linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#19b6c2" stop-opacity=".35"/><stop offset="1" stop-color="#19b6c2" stop-opacity="0"/></linearGradient></defs><path id="signalArea" fill="url(#chartGradient)" d=""/><polyline id="signalLine" class="chart-line" points=""/></svg>
+                <div class="chart-legend"><span>-100 dBm</span><span>-30 dBm</span></div>
+              </div>
+              <dl class="details">
+                <div><dt>Red WiFi</dt><dd id="wifiName">—</dd></div>
+                <div><dt>Dirección IP</dt><dd id="ipAddress">—</dd></div>
+                <div><dt>Tiempo activo</dt><dd id="uptime">—</dd></div>
+                <div><dt>Señal</dt><dd id="rssi">—</dd></div>
+                <div><dt>Firmware</dt><dd id="firmwareVersion">—</dd></div>
+                <div><dt>Último reinicio</dt><dd id="resetReason">—</dd></div>
+              </dl>
+            </div>
+          </article>
         </section>
-        <!-- 04. PANTALLAS DEL SISTEMA: sin inventar datos que aún no mide el hardware. -->
+
+        <!-- 04. TINACOS Y SENSORES: diagnóstico de cada ultrasónico. -->
         <section id="monitor" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">SENSORES Y ALMACENAMIENTO</span><h1>Monitoreo</h1><p class="muted">Estado de los componentes del prototipo.</p>
-</div>
-</div>
-<div class="panel"><h2 class="icon-heading"><span data-icon="radar"></span> Lecturas de sensores</h2>
-<div class="item">
-<span class="item-icon" data-icon="radar"></span><div class="item-copy"><b>Ultrasónico · tinaco principal</b><small>Porcentaje y volumen después de calibrar</small>
-</div><strong id="sensorUltra">Pendiente</strong>
-</div>
-<div class="item">
-<span class="item-icon" data-icon="float"></span><div class="item-copy"><b>Flotador · vivienda 1</b><small>Detecta un umbral, no un porcentaje</small>
-</div><strong id="sensorFloat1">Pendiente</strong>
-</div>
-<div class="item">
-<span class="item-icon" data-icon="float"></span><div class="item-copy"><b>Flotador · vivienda 2</b><small>Detecta un umbral, no un porcentaje</small>
-</div><strong id="sensorFloat2">Pendiente</strong>
-</div>
-<div class="item">
-<span class="item-icon" data-icon="flow"></span><div class="item-copy"><b>Caudalímetro YF-S401</b><small>Caudal y litros después de calibrar</small>
-</div><strong id="sensorFlow">Pendiente</strong>
-</div>
-</div>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">SENSORES Y ALMACENAMIENTO</span><h1>Tinacos y sensores</h1><p class="muted">Lectura, calidad y calibración de cada ultrasónico.</p></div>
+          </div>
+          <div class="sensor-grid" id="sensorCards"></div>
+          <article class="panel spaced help-panel">
+            <h2 class="icon-heading"><span data-icon="radar"></span> Cómo leer el diagnóstico</h2>
+            <ul class="help-list">
+              <li><b>Ecos buenos</b>: de 7 disparos, cuántos regresaron. Lo ideal es 6 o 7.</li>
+              <li><b>Sin eco</b>: no regresa ninguna señal. Revisa el cable ECHO, su divisor, los 5 V y el GND, o que TRIG y ECHO no estén invertidos.</li>
+              <li><b>Inestable</b>: las lecturas varían mucho. El sonido rebota en la pared, la manguera o el flotador, o el agua se está moviendo.</li>
+              <li><b>Demasiado cerca</b>: el agua está más cerca de lo que el sensor puede medir. Sube el sensor y vuelve a calibrar.</li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- 05. DISTRIBUCIÓN: control de las dos bombas. -->
         <section id="distribution" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">OPERACIÓN</span><h1>Distribución de agua</h1><p class="muted">Dos bombas independientes controladas por el ESP32.</p>
-</div>
-</div>
-<div class="notice" id="pumpRules">Cada bomba llena su vivienda cuando esta baja de 50% y se apaga al llegar a 95%. Solo bombean si el tinaco principal tiene al menos 20%. «Apagar» las deja apagadas hasta que presiones «Encender».</div>
-<p id="realDistribution" class="notice">Distribución pendiente de calibración</p>
-<div class="two-grid">
-<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 1</h2><p>Ramal hacia vivienda 1</p><strong id="pump1State">Sin confirmación</strong><small id="pump1Reason" class="muted">El estado aparece cuando el ESP32 lo confirma.</small>
-<div class="pump-actions"><button id="pump1On" class="primary" type="button" disabled>Encender</button><button id="pump1Off" class="outline" type="button" disabled>Apagar</button></div>
-</article>
-<article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 2</h2><p>Ramal hacia vivienda 2</p><strong id="pump2State">Sin confirmación</strong><small id="pump2Reason" class="muted">El estado aparece cuando el ESP32 lo confirma.</small>
-<div class="pump-actions"><button id="pump2On" class="primary" type="button" disabled>Encender</button><button id="pump2Off" class="outline" type="button" disabled>Apagar</button></div>
-</article>
-</div>
-<button id="pumpsOff" class="outline pump-stop" type="button" disabled>Apagar ambas bombas</button>
-<p id="pumpMessage" class="muted pump-message" role="status"></p>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">OPERACIÓN</span><h1>Distribución de agua</h1><p class="muted">Dos bombas independientes controladas por el ESP32.</p></div>
+          </div>
+          <div class="notice" id="pumpRules">Automático: cada bomba llena su vivienda cuando baja de 50% y se apaga al llegar a 80%. «Encender» llena de inmediato hasta 90% y no funciona si la vivienda ya está en 90% o más. «Apagar» la deja apagada hasta que presiones «Encender». Solo bombean si el tinaco principal tiene al menos 20%.</div>
+          <div class="two-grid">
+            <article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 1</h2><p>Ramal hacia vivienda 1 · GPIO 26</p><strong data-pump-state="1">Sin confirmación</strong><small class="muted" data-pump-reason="1">El estado aparece cuando el ESP32 lo confirma.</small>
+              <div class="mini-level"><span>Vivienda 1</span><div class="bar"><i data-house-bar="1"></i></div><b data-house-level="1">—</b></div>
+              <div class="pump-actions"><button class="primary" type="button" data-pump-on="1" disabled>Encender</button><button class="outline" type="button" data-pump-off="1" disabled>Apagar</button></div>
+            </article>
+            <article class="panel pump-card"><span class="metric-icon" data-icon="pump"></span><h2>Bomba 2</h2><p>Ramal hacia vivienda 2 · GPIO 32</p><strong data-pump-state="2">Sin confirmación</strong><small class="muted" data-pump-reason="2">El estado aparece cuando el ESP32 lo confirma.</small>
+              <div class="mini-level"><span>Vivienda 2</span><div class="bar"><i data-house-bar="2"></i></div><b data-house-level="2">—</b></div>
+              <div class="pump-actions"><button class="primary" type="button" data-pump-on="2" disabled>Encender</button><button class="outline" type="button" data-pump-off="2" disabled>Apagar</button></div>
+            </article>
+          </div>
+          <button class="outline pump-stop" type="button" data-pumps-off disabled>Apagar ambas bombas</button>
+          <p class="muted pump-message" data-pump-message role="status"></p>
+          <article class="panel spaced">
+            <h2 class="icon-heading"><span data-icon="shield"></span> Protecciones activas en el ESP32</h2>
+            <p class="muted">Funcionan aunque no haya internet. Ninguna orden de la página puede saltarlas.</p>
+            <ul class="help-list" id="safetyList">
+              <li>Esperando la configuración del ESP32.</li>
+            </ul>
+          </article>
+        </section>
+
+        <!-- 06. PORTAL DE VIVIENDA: solo /viviendas/casaN según el UID. -->
         <section id="housing" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">PORTAL DE VIVIENDA</span><h1 id="houseTitle">Mi vivienda</h1><p class="muted">Consulta exclusivamente la información de tu domicilio.</p>
-</div>
-</div>
-<div class="metrics">
-<article class="panel metric"><span class="metric-icon" data-icon="flow"></span><small>Estado de suministro</small><strong id="houseSupply">Sin lectura</strong>
-</article>
-<article class="panel metric"><span class="metric-icon" data-icon="float"></span><small>Flotador</small><strong id="houseFloat">Sin lectura</strong>
-</article>
-<article class="panel metric"><span class="metric-icon" data-icon="drop"></span><small>Litros recibidos</small><strong id="houseLiters">—</strong>
-</article>
-</div><p class="notice" id="houseNotice">La información estará disponible cuando se instalen los sensores.</p>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">PORTAL DE VIVIENDA</span><h1 id="houseTitle">Mi vivienda</h1><p class="muted">Consulta exclusivamente la información de tu tinaco.</p></div>
+          </div>
+          <div class="house-layout">
+            <article class="panel house-tank-card">
+              <div class="tank house-tank">
+                <div class="water" id="houseWater" aria-hidden="true">
+                  <div class="water-wave wave-a"></div><div class="water-wave wave-b"></div>
+                  <i class="bubble b1"></i><i class="bubble b2"></i><i class="bubble b3"></i><i class="bubble b4"></i>
+                </div><strong id="houseLevel">—</strong>
+              </div>
+              <b>Nivel de tu tinaco</b>
+            </article>
+            <div class="metrics house-metrics">
+              <article class="panel metric"><span class="metric-icon" data-icon="drop"></span><small>Agua almacenada</small><strong id="houseVolume">—</strong><span class="muted" id="houseVolumeNote">Según la calibración</span></article>
+              <article class="panel metric"><span class="metric-icon" data-icon="radar"></span><small>Distancia al agua</small><strong id="houseDistance">—</strong><span class="muted" id="houseSensor">Sin lectura</span></article>
+              <article class="panel metric"><span class="metric-icon" data-icon="clock"></span><small>Última lectura</small><strong id="houseUpdated">—</strong><span class="muted">Se actualiza cada 5 segundos</span></article>
+            </div>
+          </div>
+          <p class="notice" id="houseNotice">Esperando información del ESP32.</p>
+        </section>
+
+        <!-- 07. HISTORIAL: muestras de esta sesión (no se guardan en Firebase). -->
         <section id="history" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">REGISTROS</span><h1>Historial de conexión</h1><p class="muted">Muestras recibidas durante esta sesión. No es un histórico permanente.</p>
-</div><button id="export" class="primary"><span data-icon="download"></span> Descargar CSV</button>
-</div>
-<article class="panel table-wrap">
-<table>
-<thead>
-<tr><th>Fecha y hora</th><th>Señal</th><th>Tiempo activo</th>
-</tr>
-</thead>
-<tbody id="historyRows">
-</tbody>
-</table><p id="historyEmpty" class="muted">Aún no hay registros.</p>
-</article>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">REGISTROS</span><h1>Historial</h1><p class="muted">Niveles, bombas y conexión recibidos durante esta sesión. No es un histórico permanente.</p></div>
+            <button id="export" class="primary"><span data-icon="download"></span> Descargar CSV</button>
+          </div>
+          <article class="panel levels-panel">
+            <div class="card-title"><div><h2 class="icon-heading"><span data-icon="drop"></span> Niveles de los tinacos</h2><p>Últimas 60 muestras</p></div>
+              <div class="legend"><span class="lg lg0">Principal</span><span class="lg lg1">Vivienda 1</span><span class="lg lg2">Vivienda 2</span></div></div>
+            <div id="levelsEmpty" class="chart-empty">Esperando lecturas reales</div>
+            <svg id="levelsChart" class="levels-chart" viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Gráfica de niveles de los tres tinacos" hidden>
+              <path d="M0 10 H640 M0 100 H640 M0 190 H640" class="chart-grid"/>
+              <polyline id="levelLine0" class="level-line l0" points=""/><polyline id="levelLine1" class="level-line l1" points=""/><polyline id="levelLine2" class="level-line l2" points=""/>
+            </svg>
+            <div class="chart-legend"><span>Más antiguo</span><span>Líneas: 0% abajo · 100% arriba</span><span>Ahora</span></div>
+          </article>
+          <article class="panel table-wrap spaced">
+            <table>
+              <thead><tr><th>Fecha y hora</th><th>Principal</th><th>Vivienda 1</th><th>Vivienda 2</th><th>Bomba 1</th><th>Bomba 2</th><th>Señal</th></tr></thead>
+              <tbody id="historyRows"></tbody>
+            </table><p id="historyEmpty" class="muted">Aún no hay registros.</p>
+          </article>
+        </section>
+
+        <!-- 08. ALERTAS: avisos calculados con datos reales. -->
         <section id="alerts" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">CENTRO DE AVISOS</span><h1>Alertas</h1>
-</div>
-</div>
-<article class="panel"><h2 class="icon-heading"><span data-icon="wifi"></span> Estado de comunicación</h2><p id="alertText">Esperando información.</p>
-</article>
-<article class="panel spaced"><h2 class="icon-heading"><span data-icon="shield"></span> Protecciones de hardware</h2><p class="muted">Pendientes de instalar: nivel mínimo, detección de llenado y parada segura.</p>
-</article>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">CENTRO DE AVISOS</span><h1>Alertas</h1><p class="muted">Se actualizan cada segundo con la información del ESP32.</p></div>
+          </div>
+          <article class="panel"><ul class="alert-list large" id="alertList"></ul></article>
+          <article class="panel spaced"><h2 class="icon-heading"><span data-icon="wifi"></span> Estado de comunicación</h2><p id="alertText">Esperando información.</p></article>
+        </section>
+
+        <!-- 09. CONFIGURACIÓN: calibración y reglas (solo lectura; se cambian en el ESP32). -->
         <section id="settings" class="page" hidden>
-<div class="heading">
-<div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Configuración</h1>
-</div>
-</div>
-<article class="panel wifi-panel spaced">
-  <div class="wifi-heading"><span class="metric-icon" data-icon="wifi"></span><div><span class="eyebrow">CONECTIVIDAD INTELIGENTE</span><h2>Red WiFi del ESP32</h2><p class="muted">Cambia entre redes guardadas sin volver a cargar Arduino.</p></div></div>
-  <div class="wifi-current"><small>Última red reportada</small><strong id="wifiCurrent">—</strong><span id="wifiFresh">Esperando información</span></div>
-  <div class="wifi-profiles">
-    <div><small>PERFIL 01</small><strong id="wifiProfile1">—</strong><button id="wifiSwitch1" class="outline" type="button" disabled><span data-icon="wifi"></span> Usar perfil 1</button></div>
-    <div><small>PERFIL 02</small><strong id="wifiProfile2">—</strong><button id="wifiSwitch2" class="outline" type="button" disabled><span data-icon="wifi"></span> Usar perfil 2</button></div>
-  </div>
-  <p id="wifiStatus" class="wifi-status" role="status" aria-live="polite">Esperando al ESP32 actualizado.</p>
-  <div class="wifi-help"><h3 class="icon-heading"><span data-icon="shield"></span> Registrar otra red</h3><p>Con el ESP32 encendido, mantén BOOT durante 3 segundos. Conéctate a <b>AquaSolidaria-Config</b> usando la clave privada del portal y abre la dirección local.</p><a class="wifi-local" href="http://192.168.4.1/" target="_blank" rel="noopener noreferrer">Abrir configuración local ↗</a><p class="footnote">El portal funciona sin internet. Las contraseñas WiFi se guardan en el ESP32, nunca en Firebase. El cambio remoto necesita una conexión activa. Solo redes personales 2.4 GHz.</p></div>
-</article>
-<article class="panel">
-<dl class="details">
-<div><dt>Proyecto</dt><dd>AquaSolidaria</dd>
-</div>
-<div><dt>Capacidad conceptual</dt><dd>4,000 L (no calibrada)</dd>
-</div>
-<div><dt>Objetivo</dt><dd>50% / 50%</dd>
-</div>
-<div><dt>Acceso</dt><dd>Firebase Authentication</dd>
-</div>
-<div><dt>Gestión de cuentas</dt><dd>Consola de Firebase</dd>
-</div>
-</dl><p class="footnote">Los parámetros hidráulicos de esta etapa son informativos.</p>
-</article>
-</section>
+          <div class="heading">
+            <div><span class="eyebrow">ADMINISTRACIÓN</span><h1>Configuración</h1><p class="muted">Calibración y reglas que está usando el ESP32 en este momento.</p></div>
+          </div>
+          <article class="panel table-wrap">
+            <h2 class="icon-heading"><span data-icon="radar"></span> Calibración de los tinacos</h2>
+            <table>
+              <thead><tr><th>Tinaco</th><th>Pines</th><th>Vacío (0%)</th><th>Lleno (100%)</th><th>Capacidad</th></tr></thead>
+              <tbody id="calibrationRows"></tbody>
+            </table>
+          </article>
+          <article class="panel spaced">
+            <h2 class="icon-heading"><span data-icon="pump"></span> Reglas de las bombas</h2>
+            <dl class="details" id="pumpConfig">
+              <div><dt>Estado</dt><dd>Esperando al ESP32</dd></div>
+            </dl>
+          </article>
+          <article class="panel spaced help-panel">
+            <h2 class="icon-heading"><span data-icon="settings"></span> Cómo calibrar</h2>
+            <p class="muted">Se hace desde el Monitor Serial de Arduino (115200 baud, «New Line»). Se guarda en el ESP32, sin volver a cargar el programa.</p>
+            <ul class="help-list">
+              <li>Con el tinaco <b>vacío</b>: <code>T1 VACIO</code> (o con el número: <code>T1 VACIO 12</code>).</li>
+              <li>Con el tinaco <b>lleno</b>: <code>T1 LLENO</code> (o <code>T1 LLENO 3</code>).</li>
+              <li><code>T0</code> es el principal, <code>T1</code> la vivienda 1 y <code>T2</code> la vivienda 2.</li>
+              <li><code>INFO</code> muestra la calibración y <code>DIAG</code> el diagnóstico de cada sensor.</li>
+            </ul>
+          </article>
+          <article class="panel spaced">
+            <dl class="details">
+              <div><dt>Proyecto</dt><dd>AquaSolidaria</dd></div>
+              <div><dt>Acceso</dt><dd>Firebase Authentication</dd></div>
+              <div><dt>Gestión de cuentas</dt><dd>Consola de Firebase</dd></div>
+              <div><dt>Red WiFi del ESP32</dt><dd>Se cambia en Secretos.h (solo redes de 2.4 GHz)</dd></div>
+            </dl>
+          </article>
+        </section>
       </div>
-<footer class="app-footer"><span data-icon="waves"></span> AquaSolidaria · Cada gota cuenta · Edición Marea 4.2</footer>
+      <footer class="app-footer"><span data-icon="waves"></span> AquaSolidaria · Cada gota cuenta · Edición Marea 5.0</footer>
     </main>
   </div>
   <noscript>Activa JavaScript para utilizar AquaSolidaria.</noscript>
