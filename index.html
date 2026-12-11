@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=11">
   <script>
     // Tema antes de pintar la página (evita el destello blanco en modo oscuro).
     try {
@@ -18,7 +18,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch { document.documentElement.dataset.theme = 'light'; }
   </script>
-  <script type="module" src="app.js?v=10"></script>
+  <script type="module" src="app.js?v=11"></script>
 </head>
 <body>
 
@@ -26,6 +26,7 @@
   <main id="welcome" class="login">
     <button id="themePublic" class="icon-btn login-theme" type="button" aria-label="Cambiar tema" data-icon="theme"></button>
     <div class="login-box">
+      <svg id="loginArt" class="login-art" viewBox="0 0 120 96" aria-hidden="true"></svg>
       <div class="brand brand-lg"><span class="logo" data-icon="drop"></span>AquaSolidaria</div>
       <p class="muted">Monitoreo y distribución de agua</p>
       <form id="loginForm" class="form">
@@ -73,7 +74,9 @@
           <p id="statusLine" class="muted">—</p>
         </div>
         <ul id="alertsQuick" class="alerts"></ul>
-        <div id="tankCards" class="tanks"></div>
+        <div class="network">
+          <svg id="network" viewBox="0 0 360 250" role="img" aria-label="Red de agua: tinaco principal, bombas y dos viviendas"></svg>
+        </div>
 
         <h2 class="section-title">Bombas</h2>
         <div class="list">
@@ -221,7 +224,7 @@
           <p id="houseUpdated" class="muted">—</p>
         </div>
         <div class="house">
-          <div class="house-tank"><i id="houseWater"></i></div>
+          <svg id="houseSvg" class="house-svg" viewBox="0 0 160 170" aria-hidden="true"></svg>
           <div>
             <div class="big" id="houseLevel">—</div>
             <p id="houseNotice" class="muted">—</p>

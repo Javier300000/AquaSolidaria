@@ -157,20 +157,87 @@ const signalWord = s => s >= -55 ? 'excelente' : s >= -67 ? 'buena' : s >= -75 ?
 function sensorsFresh() { return Boolean(sensorData) && (demo || (connected && isRecent(sensorData.ultimaActualizacion))); }
 function tankData(key) { return sensorsFresh() ? (sensorData?.[key] || {}) : {}; }
 function stateInfo(e) { return SENSOR_STATES[e] || ['', e ? String(e) : 'Sin datos']; }
-function renderTanks() {
+// Agua animada: tinacos y casitas que se llenan con olas.
+// El SVG se arma UNA vez; después solo se mueve el agua (así las olas no se reinician).
+function roundRect(x, y, w, h, r) {
+  return `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
+}
+const housePath = (cx, top, bottom, half, eave) => `M${cx} ${top}L${cx + half + eave} ${top + (half + eave) * 0.68}H${cx + half}V${bottom}H${cx - half}V${top + (half + eave) * 0.68}H${cx - half - eave}Z`;
+function wavePath(x0, w, y, amp = 3.2, period = 40) {
+  let d = `M${x0 - period} ${y}`;
+  const n = Math.ceil((w + 2 * period) / (period / 2)) + 1;
+  for (let i = 0; i < n; i++) d += `q${period / 4} ${i % 2 ? amp : -amp} ${period / 2} 0`;
+  return d + `V${y + 400}H${x0 - period}Z`;
+}
+// Recipiente con agua: shape = contorno; top/h = de dónde a dónde sube el agua.
+function vessel(id, shape, top, h, x0, w, color, bubbles = '') {
+  return `<clipPath id="clip-${id}"><path d="${shape}"/></clipPath>
+    <g clip-path="url(#clip-${id})">
+      <g id="${id}Water" class="water-level" data-h="${h}" style="transform:translateY(${h + 8}px);opacity:0">
+        <path class="wave back" style="fill:${color}" d="${wavePath(x0, w, top)}"/>
+        <path class="wave" style="fill:${color}" d="${wavePath(x0, w, top + 2)}"/>
+        ${bubbles}
+      </g>
+    </g>
+    <path class="vessel-line" d="${shape}"/>`;
+}
+function setWater(id, level) {
+  const g = $(id + 'Water'); if (!g) return;
+  const h = Number(g.dataset.h);
+  const lv = number(level) ? clamp(level) : null;
+  g.style.transform = `translateY(${lv === null ? h + 8 : (1 - lv / 100) * h + (lv < 1 ? 6 : 0)}px)`;
+  g.style.opacity = lv === null ? '0' : '1';
+}
+function buildNetwork() {
+  const svg = $('network'); if (!svg || svg.dataset.built) return;
+  const bub = cx => `<g class="bubbles">${[[-14, 0], [-2, 0.7], [10, 1.4], [18, 0.35]].map(([dx, delay]) => `<circle class="bubble" cx="${cx + dx}" cy="222" r="1.8" style="animation-delay:${delay}s"/>`).join('')}</g>`;
+  const house = (n, cx, color) => vessel('net' + n, housePath(cx, 152, 226, 30, 8), 152, 74, cx - 38, 76, color, bub(cx));
+  svg.innerHTML = `
+    <rect x="165" y="11" width="30" height="5" rx="2" class="vessel-cap"/>
+    <path class="pipe" d="M180 110V138M70 152V138H290V152"/>
+    <path id="flow1" class="flow" d="M180 110V138H70V152"/>
+    <path id="flow2" class="flow" d="M180 110V138H290V152"/>
+    ${vessel('netMain', roundRect(135, 18, 90, 92, 12), 18, 92, 135, 90, 'var(--t0)')}
+    ${house(1, 70, 'var(--t1)')}
+    ${house(2, 290, 'var(--t2)')}
+    ${[1, 2].map(n => { const x = n === 1 ? 125 : 235; return `<g id="pump${n}" class="pump-mark"><circle cx="${x}" cy="138" r="10"/><path class="rotor" style="transform-origin:${x}px 138px" d="M${x} 138v-6M${x} 138l5.2 3M${x} 138l-5.2 3"/><text class="net-small" x="${x}" y="162" text-anchor="middle">B${n}</text></g>`; }).join('')}
+    <text id="netMainNum" class="net-num" x="180" y="71" text-anchor="middle" font-size="24">—</text>
+    <text class="net-label" x="234" y="34">Principal</text>
+    <text id="netMainSub" class="net-small" x="234" y="50">—</text>
+    <text id="net1Num" class="net-num" x="70" y="212" text-anchor="middle" font-size="17">—</text>
+    <text id="net2Num" class="net-num" x="290" y="212" text-anchor="middle" font-size="17">—</text>
+    <text id="net1Label" class="net-label" x="70" y="244" text-anchor="middle">Vivienda 1</text>
+    <text id="net2Label" class="net-label" x="290" y="244" text-anchor="middle">Vivienda 2</text>`;
+  svg.dataset.built = '1';
+}
+function renderNetwork() {
+  buildNetwork();
   const fresh = sensorsFresh();
-  $('tankCards').innerHTML = TANKS.map(t => {
+  const ids = ['netMain', 'net1', 'net2'];
+  const underWater = [58, 36, 36];   // Nivel a partir del cual el número queda dentro del agua
+  TANKS.forEach((t, i) => {
     const x = tankData(t.key);
-    const lv = number(x.nivel) ? clamp(x.nivel) : null;
-    const [tone, label] = fresh ? stateInfo(x.estadoUltrasonico) : ['', 'Sin lectura reciente'];
-    const sub = number(x.distanciaCm) ? `${x.distanciaCm.toFixed(1)} cm del sensor` : label;
-    return `<article class="tank" style="--c:${t.color}">
-      <div class="tank-head"><span>${t.name}</span><span class="dot ${tone}" title="${esc(label)}"></span></div>
-      <div class="big">${lv === null ? '—' : Math.round(lv) + '<small>%</small>'}</div>
-      <div class="meter"><i style="width:${lv ?? 0}%"></i></div>
-      <span class="sub">${esc(sub)}</span>
-    </article>`;
-  }).join('');
+    setWater(ids[i], x.nivel);
+    text(ids[i] + 'Num', number(x.nivel) ? `${Math.round(clamp(x.nivel))}%` : '—');
+    $(ids[i] + 'Num')?.classList.toggle('in-water', number(x.nivel) && x.nivel >= underWater[i]);
+    const sub = number(x.distanciaCm) ? `${x.distanciaCm.toFixed(1)} cm` : fresh ? stateInfo(x.estadoUltrasonico)[1] : 'Sin lectura';
+    if (i === 0) text('netMainSub', sub); else text(`net${i}Label`, `${t.name} · ${sub}`);
+  });
+  const pf = pumpsFresh();
+  for (const n of [1, 2]) {
+    const on = pf && pumpData?.['bomba' + n]?.encendida === true;
+    $('pump' + n)?.classList.toggle('on', on);
+    $('flow' + n)?.classList.toggle('on', on);
+    $(`net${n}Water`)?.classList.toggle('filling', on);
+  }
+}
+function buildLoginArt() {
+  const svg = $('loginArt'); if (!svg || svg.dataset.built) return;
+  svg.innerHTML = `<g class="rain">${[[44, 0], [58, 0.5], [72, 0.25], [86, 0.75], [51, 1], [79, 1.2]].map(([x, d]) => `<line x1="${x}" y1="4" x2="${x - 3}" y2="14" style="animation-delay:${d}s"/>`).join('')}</g>
+    <rect x="50" y="20" width="20" height="4" rx="1.5" class="vessel-cap"/>
+    ${vessel('login', roundRect(30, 26, 60, 64, 10), 26, 64, 30, 60, 'var(--t0)')}`;
+  svg.dataset.built = '1';
+  requestAnimationFrame(() => setWater('login', 62));
 }
 function renderSensors() {
   const fresh = sensorsFresh();
@@ -575,7 +642,12 @@ function renderHouse() {
   const recent = houseData && connected && isRecent(houseData.ultimaActualizacion);
   const x = recent ? houseData : {};
   const lv = number(x.nivel) ? clamp(x.nivel) : null;
-  $('houseWater').style.height = lv === null ? '0%' : lv + '%';
+  const svg = $('houseSvg');
+  if (svg && !svg.dataset.built) {
+    svg.innerHTML = vessel('houseBig', housePath(80, 10, 160, 62, 12), 10, 150, 6, 148, role?.house === 'casa2' ? 'var(--t2)' : 'var(--t1)');
+    svg.dataset.built = '1';
+  }
+  setWater('houseBig', lv);
   $('houseLevel').innerHTML = lv === null ? '—' : Math.round(lv) + '<small>%</small>';
   text('houseDistance', number(x.distanciaCm) ? `${x.distanciaCm.toFixed(1)} cm` : '—');
   text('houseSensor', recent ? stateInfo(x.estadoUltrasonico)[1] : 'Sin lectura reciente');
@@ -590,7 +662,7 @@ function renderAll() {
   renderDevice();
   if (role.house) { renderHouse(); return; }
   renderPumps();   // Primero: resuelve confirmaciones pendientes
-  if (currentPage === 'overview') { renderTanks(); renderAlerts(); }
+  if (currentPage === 'overview') { renderNetwork(); renderAlerts(); }
   if (currentPage === 'sensors') renderSensors();
   if (currentPage === 'events') renderEvents();
   if (currentPage === 'settings') { renderNotifSettings(); renderTheme(); renderCalibration(); renderPumpConfig(); }
@@ -771,4 +843,5 @@ setInterval(() => {
   if (currentPage === 'history' && dayLoadedFor && dayLoadedFor < dayKey(new Date()) && selectedDay === shiftDay(dayKey(new Date()), -1) && demo) loadDay(dayKey(new Date()));
 }, 1000);
 applyTheme();
+buildLoginArt();
 initFirebase();

@@ -157,13 +157,38 @@ input:focus { outline: none; border-color: var(--text); }
 .big { font-size: 44px; font-weight: 600; letter-spacing: -0.04em; line-height: 1.05; font-variant-numeric: tabular-nums; }
 .big small { font-size: 22px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 2px; }
 
-/* 07. Tinacos */
-.tanks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-.tank { border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: grid; gap: 10px; }
-.tank-head { display: flex; align-items: center; justify-content: space-between; font-size: 14px; color: var(--muted); }
-.meter { height: 4px; border-radius: 4px; background: var(--soft); overflow: hidden; }
-.meter i { display: block; height: 100%; width: 0; background: var(--c, var(--accent)); border-radius: 4px; transition: width .6s ease; }
-.tank .sub { font-size: 13px; color: var(--muted); }
+/* 07. Agua animada: tinacos y casitas que se llenan con olas */
+.network { border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 8px 6px; }
+.network svg { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; overflow: visible; }
+.vessel-line { fill: none; stroke: var(--muted); stroke-opacity: .45; stroke-width: 1.5; stroke-linejoin: round; }
+.vessel-cap { fill: var(--muted); opacity: .35; }
+.water-level { transition: transform 1.2s cubic-bezier(.4, 0, .2, 1), opacity .5s; }
+.wave { fill-opacity: .88; animation: wave 3.2s linear infinite; }
+.wave.back { fill-opacity: .35; animation-duration: 5.5s; animation-direction: reverse; }
+@keyframes wave { to { transform: translateX(-40px); } }
+.pipe { fill: none; stroke: var(--line); stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.flow { fill: none; stroke: var(--t0); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 2 10; opacity: 0; transition: opacity .4s; }
+.flow.on { opacity: 1; animation: flow .6s linear infinite; }
+@keyframes flow { to { stroke-dashoffset: -12; } }
+.pump-mark circle { fill: var(--bg); stroke: var(--muted); stroke-opacity: .5; stroke-width: 1.5; transition: stroke .3s; }
+.pump-mark .rotor { fill: none; stroke: var(--muted); stroke-width: 1.8; stroke-linecap: round; }
+.pump-mark.on circle { stroke: var(--t0); stroke-opacity: 1; }
+.pump-mark.on .rotor { stroke: var(--t0); animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.bubble { fill: #fff; opacity: 0; }
+.filling .bubble { animation: bubble 2.4s ease-in infinite; }
+@keyframes bubble { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: .8; } 100% { transform: translateY(-30px); opacity: 0; } }
+.net-num { fill: var(--text); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; transition: fill .4s; }
+.net-num.in-water { fill: #fff; stroke: rgba(0, 0, 0, .12); stroke-width: 2px; }
+.net-label { fill: var(--text); font-size: 12px; font-weight: 500; }
+.net-small { fill: var(--muted); font-size: 11px; }
+.login-art { width: 112px; height: auto; overflow: visible; margin-bottom: -6px; }
+.rain line { stroke: var(--t0); stroke-width: 1.6; stroke-linecap: round; opacity: 0; animation: rain 1.5s linear infinite; }
+@keyframes rain { 0% { transform: translateY(-8px); opacity: 0; } 30% { opacity: .7; } 100% { transform: translateY(10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .wave, .flow.on, .pump-mark.on .rotor, .filling .bubble, .rain line { animation: none; }
+  .rain line { opacity: .5; }
+}
 
 /* 08. Bombas */
 .pump { display: flex; align-items: center; gap: 14px; padding: 16px 0; }
@@ -253,8 +278,7 @@ input:focus { outline: none; border-color: var(--text); }
 
 /* 14. Vivienda */
 .house { display: flex; align-items: center; gap: 28px; margin-bottom: 28px; }
-.house-tank { width: 64px; height: 160px; border: 1.5px solid var(--line); border-radius: 10px; position: relative; overflow: hidden; flex: none; }
-.house-tank i { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--accent); opacity: .85; transition: height .6s ease; }
+.house-svg { width: 150px; height: auto; flex: none; overflow: visible; }
 .house .big { font-size: 64px; }
 .house p { margin-top: 8px; max-width: 360px; }
 
@@ -275,20 +299,18 @@ input:focus { outline: none; border-color: var(--text); }
   .conn span { display: none; }
   .content { padding: 22px 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom)); }
   .banner { padding: 8px 16px; }
-  .tanks { gap: 8px; }
-  .tank { padding: 12px; gap: 8px; }
-  .tank-head { font-size: 12px; }
   .big { font-size: 30px; }
   .big small { font-size: 16px; }
-  .tank .sub { font-size: 12px; }
   .pump { flex-wrap: wrap; }
   .pump-text { flex-basis: calc(100% - 30px); }
   .pump-actions { width: 100%; padding-left: 22px; }
   .pump-actions .btn { flex: 1; }
   .event { grid-template-columns: 42px 10px 1fr; }
   .house .big { font-size: 52px; }
+  .house { gap: 20px; }
+  .house-svg { width: 120px; }
+  .network { padding: 12px 2px 4px; }
 }
 @media (max-width: 380px) {
-  .tank { padding: 10px; }
   .big { font-size: 26px; }
 }
