@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#e6f7ff">
   <meta name="description" content="AquaSolidaria: monitoreo y distribución de agua con ESP32 y Firebase.">
   <title>AquaSolidaria</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=12">
   <script>
     // Tema antes de pintar la página (evita el destello blanco en modo oscuro).
     try {
@@ -18,16 +18,22 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch { document.documentElement.dataset.theme = 'light'; }
   </script>
-  <script type="module" src="app.js?v=11"></script>
+  <script type="module" src="app.js?v=12"></script>
 </head>
 <body>
+  <!-- Fondo de océano: brillo, burbujas y olas (solo decoración). -->
+  <div class="ocean" aria-hidden="true">
+    <div class="glow g1"></div><div class="glow g2"></div>
+    <div class="bubbles-bg" id="bubblesBg"></div>
+    <div class="sea"><i class="w1"></i><i class="w2"></i><i class="w3"></i></div>
+  </div>
 
   <!-- 01. ACCESO -->
   <main id="welcome" class="login">
     <button id="themePublic" class="icon-btn login-theme" type="button" aria-label="Cambiar tema" data-icon="theme"></button>
     <div class="login-box">
       <svg id="loginArt" class="login-art" viewBox="0 0 120 96" aria-hidden="true"></svg>
-      <div class="brand brand-lg"><span class="logo" data-icon="drop"></span>AquaSolidaria</div>
+      <div class="brand brand-lg"><span class="logo" data-icon="drop"></span><span class="brand-text">Aqua<b>Solidaria</b></span></div>
       <p class="muted">Monitoreo y distribución de agua</p>
       <form id="loginForm" class="form">
         <label for="email">Correo</label>
@@ -49,7 +55,7 @@
   <div id="shell" class="shell" hidden>
     <header class="topbar">
       <div class="topbar-in">
-        <div class="brand"><span class="logo" data-icon="drop"></span>AquaSolidaria</div>
+        <div class="brand"><span class="logo" data-icon="drop"></span><span class="brand-text">Aqua<b>Solidaria</b></span></div>
         <nav id="navigation" class="nav" aria-label="Secciones"></nav>
         <div class="top-actions">
           <span id="connection" class="conn" data-state="unknown"><i></i><span id="connectionText">—</span></span>
@@ -57,6 +63,7 @@
           <button id="logout" class="icon-btn" type="button" aria-label="Cerrar sesión" data-icon="logout"></button>
         </div>
       </div>
+      <svg class="header-wave" viewBox="0 0 1600 8" preserveAspectRatio="none" aria-hidden="true"><path d="M0 4 Q25 0 50 4 T100 4 T150 4 T200 4 T250 4 T300 4 T350 4 T400 4 T450 4 T500 4 T550 4 T600 4 T650 4 T700 4 T750 4 T800 4 T850 4 T900 4 T950 4 T1000 4 T1050 4 T1100 4 T1150 4 T1200 4 T1250 4 T1300 4 T1350 4 T1400 4 T1450 4 T1500 4 T1550 4 T1600 4"/></svg>
     </header>
 
     <div id="demoBanner" class="banner" hidden>

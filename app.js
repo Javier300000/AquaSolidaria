@@ -19,6 +19,8 @@ const display = v => v == null || v === '' ? '—' : String(v);
 const pct = v => number(v) ? `${Math.round(v)}%` : '—';
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const clamp = v => Math.max(0, Math.min(100, v));
+// Solo cambia el HTML si de verdad cambió (así las animaciones no se reinician cada segundo).
+const setHTML = (el, html) => { if (el && el._html !== html) { el._html = html; el.innerHTML = html; } };
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
@@ -88,9 +90,20 @@ function go(page) {
     el.classList.toggle('active', active);
     if (active) el.setAttribute('aria-current', 'page'); else el.removeAttribute('aria-current');
   });
+  const shown = $(page);
+  shown.classList.remove('enter'); void shown.offsetWidth; shown.classList.add('enter');
   if (page === 'history') loadDay(selectedDay);
+  if (page === 'events') { $('eventList')._html = null; renderEvents(); }
   window.scrollTo(0, 0);
+  moveNavInk();
   renderAll();
+}
+// Gota líquida bajo la sección activa (en computadora).
+function moveNavInk() {
+  const ink = document.querySelector('.nav-ink'), a = document.querySelector('.nav-link.active');
+  if (!ink || !a) return;
+  ink.style.width = a.offsetWidth - 20 + 'px';
+  ink.style.transform = `translateX(${a.offsetLeft + 10}px)`;
 }
 function openShell(selectedRole) {
   role = selectedRole;
@@ -104,6 +117,7 @@ function openShell(selectedRole) {
       b.addEventListener('click', () => go(id));
       nav.append(b);
     }
+    const ink = document.createElement('span'); ink.className = 'nav-ink'; nav.append(ink);
   }
   show('welcome', false); show('shell', true); show('demoBanner', demo);
   show('calibrationBlock', Boolean(role.admin || demo));
@@ -148,7 +162,7 @@ function renderDevice() {
     ['Último reinicio', device?.reinicio ? (RESET_TEXT[device.reinicio] || device.reinicio) : '—'],
     ['Firmware', display(device?.version)]
   ];
-  $('deviceFacts').innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  setHTML($('deviceFacts'), facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join(''));
   text('aboutFirmware', display(device?.version));
 }
 const signalWord = s => s >= -55 ? 'excelente' : s >= -67 ? 'buena' : s >= -75 ? 'regular' : 'débil';
@@ -170,14 +184,25 @@ function wavePath(x0, w, y, amp = 3.2, period = 40) {
   return d + `V${y + 400}H${x0 - period}Z`;
 }
 // Recipiente con agua: shape = contorno; top/h = de dónde a dónde sube el agua.
-function vessel(id, shape, top, h, x0, w, color, bubbles = '') {
-  return `<clipPath id="clip-${id}"><path d="${shape}"/></clipPath>
-    <g clip-path="url(#clip-${id})">
+// color = número de tinaco (0 principal, 1 vivienda 1, 2 vivienda 2): agua clara arriba, profunda abajo.
+function vessel(id, shape, top, h, x0, w, color, extras = '', inside = '') {
+  const c = typeof color === 'number' ? color : 0;
+  const caustic = (y, cls) => `<path class="caustic-line ${cls}" d="M${x0 + w * 0.15} ${y}q${w * 0.12} -3 ${w * 0.24} 0t${w * 0.24} 0t${w * 0.24} 0"/>`;
+  return `<defs>
+      <linearGradient id="grad-${id}" gradientUnits="userSpaceOnUse" x1="0" y1="${top}" x2="0" y2="${top + h}">
+        <stop offset="0" style="stop-color:var(--t${c})"/><stop offset="1" style="stop-color:var(--t${c}b)"/>
+      </linearGradient>
+      <clipPath id="clip-${id}"><path d="${shape}"/></clipPath>
+    </defs>
+    <path class="vessel-glass" d="${shape}"/>
+    <g id="${id}Clip" clip-path="url(#clip-${id})">
       <g id="${id}Water" class="water-level" data-h="${h}" style="transform:translateY(${h + 8}px);opacity:0">
-        <path class="wave back" style="fill:${color}" d="${wavePath(x0, w, top)}"/>
-        <path class="wave" style="fill:${color}" d="${wavePath(x0, w, top + 2)}"/>
-        ${bubbles}
+        <path class="wave back" style="fill:var(--t${c})" d="${wavePath(x0, w, top)}"/>
+        <path class="wave" style="fill:url(#grad-${id})" d="${wavePath(x0, w, top + 2)}"/>
+        ${caustic(top + h * 0.3, 'c1')}${caustic(top + h * 0.55, 'c2')}
+        ${extras}
       </g>
+      ${inside}
     </g>
     <path class="vessel-line" d="${shape}"/>`;
 }
@@ -187,19 +212,30 @@ function setWater(id, level) {
   const lv = number(level) ? clamp(level) : null;
   g.style.transform = `translateY(${lv === null ? h + 8 : (1 - lv / 100) * h + (lv < 1 ? 6 : 0)}px)`;
   g.style.opacity = lv === null ? '0' : '1';
+  // Las burbujas nacen cerca del fondo y suben hasta la superficie.
+  const bubbles = g.querySelector('.bubbles');
+  if (bubbles && lv !== null) {
+    const depth = Math.max(0, lv / 100 * h - 5);
+    bubbles.style.transform = `translateY(${depth.toFixed(1)}px)`;
+    bubbles.style.setProperty('--rise', `${Math.max(0, depth - 3).toFixed(1)}px`);
+    bubbles.style.opacity = depth < 8 ? '0' : '1';
+  }
 }
 function buildNetwork() {
   const svg = $('network'); if (!svg || svg.dataset.built) return;
-  const bub = cx => `<g class="bubbles">${[[-14, 0], [-2, 0.7], [10, 1.4], [18, 0.35]].map(([dx, delay]) => `<circle class="bubble" cx="${cx + dx}" cy="222" r="1.8" style="animation-delay:${delay}s"/>`).join('')}</g>`;
-  const house = (n, cx, color) => vessel('net' + n, housePath(cx, 152, 226, 30, 8), 152, 74, cx - 38, 76, color, bub(cx));
+  const bub = (cx, y, cls = '') => `<g class="bubbles">${[[-14, 0], [-2, 0.9], [10, 1.8], [18, 0.45], [-22, 2.4]].map(([dx, delay]) => `<circle class="bubble ${cls}" cx="${cx + dx}" cy="${y}" r="${1.4 + (Math.abs(dx) % 3) * 0.4}" style="animation-delay:${delay}s"/>`).join('')}</g>`;
+  const drips = cx => [0, 0.33, 0.66].map(d => `<ellipse class="drip" cx="${cx}" cy="158" rx="2" ry="2.6" style="animation-delay:${d}s"/>`).join('');
+  const house = (n, cx) => vessel('net' + n, housePath(cx, 152, 226, 30, 8), 152, 74, cx - 38, 76, n, bub(cx, 152), drips(cx));
   svg.innerHTML = `
     <rect x="165" y="11" width="30" height="5" rx="2" class="vessel-cap"/>
     <path class="pipe" d="M180 110V138M70 152V138H290V152"/>
     <path id="flow1" class="flow" d="M180 110V138H70V152"/>
     <path id="flow2" class="flow" d="M180 110V138H290V152"/>
-    ${vessel('netMain', roundRect(135, 18, 90, 92, 12), 18, 92, 135, 90, 'var(--t0)')}
-    ${house(1, 70, 'var(--t1)')}
-    ${house(2, 290, 'var(--t2)')}
+    ${vessel('netMain', roundRect(135, 18, 90, 92, 12), 18, 92, 135, 90, 0, bub(180, 18, 'calm'))}
+    <path class="shine" d="M145 34v52"/>
+    ${house(1, 70)}
+    ${house(2, 290)}
+    <path class="shine" d="M38 186v28"/><path class="shine" d="M258 186v28"/>
     ${[1, 2].map(n => { const x = n === 1 ? 125 : 235; return `<g id="pump${n}" class="pump-mark"><circle cx="${x}" cy="138" r="10"/><path class="rotor" style="transform-origin:${x}px 138px" d="M${x} 138v-6M${x} 138l5.2 3M${x} 138l-5.2 3"/><text class="net-small" x="${x}" y="162" text-anchor="middle">B${n}</text></g>`; }).join('')}
     <text id="netMainNum" class="net-num" x="180" y="71" text-anchor="middle" font-size="24">—</text>
     <text class="net-label" x="234" y="34">Principal</text>
@@ -218,7 +254,7 @@ function renderNetwork() {
   TANKS.forEach((t, i) => {
     const x = tankData(t.key);
     setWater(ids[i], x.nivel);
-    text(ids[i] + 'Num', number(x.nivel) ? `${Math.round(clamp(x.nivel))}%` : '—');
+    countTo($(ids[i] + 'Num'), number(x.nivel) ? Math.round(clamp(x.nivel)) : null);
     $(ids[i] + 'Num')?.classList.toggle('in-water', number(x.nivel) && x.nivel >= underWater[i]);
     const sub = number(x.distanciaCm) ? `${x.distanciaCm.toFixed(1)} cm` : fresh ? stateInfo(x.estadoUltrasonico)[1] : 'Sin lectura';
     if (i === 0) text('netMainSub', sub); else text(`net${i}Label`, `${t.name} · ${sub}`);
@@ -228,20 +264,21 @@ function renderNetwork() {
     const on = pf && pumpData?.['bomba' + n]?.encendida === true;
     $('pump' + n)?.classList.toggle('on', on);
     $('flow' + n)?.classList.toggle('on', on);
-    $(`net${n}Water`)?.classList.toggle('filling', on);
+    $(`net${n}Clip`)?.classList.toggle('filling', on);
   }
 }
 function buildLoginArt() {
   const svg = $('loginArt'); if (!svg || svg.dataset.built) return;
   svg.innerHTML = `<g class="rain">${[[44, 0], [58, 0.5], [72, 0.25], [86, 0.75], [51, 1], [79, 1.2]].map(([x, d]) => `<line x1="${x}" y1="4" x2="${x - 3}" y2="14" style="animation-delay:${d}s"/>`).join('')}</g>
     <rect x="50" y="20" width="20" height="4" rx="1.5" class="vessel-cap"/>
-    ${vessel('login', roundRect(30, 26, 60, 64, 10), 26, 64, 30, 60, 'var(--t0)')}`;
+    ${vessel('login', roundRect(30, 26, 60, 64, 10), 26, 64, 30, 60, 0, `<g class="bubbles">${[[44, 0], [58, 1.1], [72, 0.5], [64, 1.8]].map(([x, d]) => `<circle class="bubble" cx="${x}" cy="26" r="1.6" style="animation-delay:${d}s"/>`).join('')}</g>`)}
+    <path class="shine" d="M38 38v34"/>`;
   svg.dataset.built = '1';
   requestAnimationFrame(() => setWater('login', 62));
 }
 function renderSensors() {
   const fresh = sensorsFresh();
-  $('sensorCards').innerHTML = TANKS.map(t => {
+  setHTML($('sensorCards'), TANKS.map(t => {
     const x = tankData(t.key);
     const [tone, label] = fresh ? stateInfo(x.estadoUltrasonico) : ['', 'Sin lectura reciente'];
     const ecos = number(x.ecosBuenos) ? x.ecosBuenos : null;
@@ -257,7 +294,7 @@ function renderSensors() {
         <span>${t.pins}</span>
       </div>
     </div>`;
-  }).join('');
+  }).join(''));
 }
 
 // 05. Bombas: orden = (hora del servidor en ms) * 10 + acción (1 encender, 2 apagar).
@@ -339,7 +376,7 @@ function computeAlerts() {
   return list;
 }
 function renderAlerts() {
-  $('alertsQuick').innerHTML = computeAlerts().map(a => `<li class="alert"><span class="dot ${a.tone}"></span><div><b>${esc(a.title)}</b><small>${esc(a.detail)}</small></div></li>`).join('');
+  setHTML($('alertsQuick'), computeAlerts().map(a => `<li class="alert"><span class="dot ${a.tone}"></span><div><b>${esc(a.title)}</b><small>${esc(a.detail)}</small></div></li>`).join(''));
 }
 
 // 07. Notificaciones del navegador (mientras la página esté abierta) -----
@@ -475,12 +512,16 @@ function renderHistory() {
     if (cur.length) segs.push(cur);
     return segs.map(seg => {
       if (seg.length === 1) { const [x, y] = seg[0].split(','); seg.push(`${(+x + 3).toFixed(1)},${y}`); }
-      return `<polyline style="stroke:${t.color}" points="${seg.join(' ')}"/>`;
+      return `<polyline pathLength="1" style="stroke:${t.color}" points="${seg.join(' ')}"/>`;
     }).join('');
   }).join('');
+  // Agua bajo la línea del tinaco principal.
+  const main = samples.filter(s => number(s.p));
+  const area = main.length > 1 ? `<defs><linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--t0);stop-opacity:.35"/><stop offset="1" style="stop-color:var(--t0);stop-opacity:0"/></linearGradient></defs>
+    <path class="area" fill="url(#areaGrad)" d="M${xOf(main[0].min).toFixed(1)} ${g.B} ${main.map(s => `L${xOf(s.min).toFixed(1)} ${yOf(s.p).toFixed(1)}`).join(' ')} L${xOf(main[main.length - 1].min).toFixed(1)} ${g.B}Z"/>` : '';
   const chart = $('dayChart');
   chart.setAttribute('viewBox', `0 0 ${g.W} ${g.H}`);
-  chart.innerHTML = svg;
+  chart.innerHTML = area + svg;
   show('dayEmpty', samples.length === 0);
   text('dayEmpty', dayStatus || 'Sin registros este día.');
   $('daySummary').innerHTML = TANKS.map(t => {
@@ -513,7 +554,7 @@ function renderEvents() {
     .map(e => ({ ...e, when: number(e.fecha) && e.fecha > 1.7e12 ? e.fecha : e.recibido }))
     .sort((a, b) => (b.when || 0) - (a.when || 0));
   const today = dayKey(new Date()), yesterday = shiftDay(today, -1);
-  let html = '', lastDay = null;
+  let html = '', lastDay = null, shownEvents = 0;
   for (const e of list) {
     const k = number(e.when) ? dayKey(new Date(e.when)) : '';
     if (k !== lastDay) {
@@ -521,9 +562,10 @@ function renderEvents() {
       const label = k === today ? 'Hoy' : k === yesterday ? 'Ayer' : number(e.when) ? fmtDia.format(e.when) : 'Sin fecha';
       html += `<div class="event-day">${esc(label)}</div>`;
     }
-    html += `<div class="event"><time>${number(e.when) ? fmtHora.format(e.when) : '—'}</time><span class="dot t-${esc(e.tipo || 'sistema')}"></span><span>${esc(e.texto)}</span></div>`;
+    const delay = Math.min(shownEvents++, 18) * 0.035;
+    html += `<div class="event" style="animation-delay:${delay}s"><time>${number(e.when) ? fmtHora.format(e.when) : '—'}</time><span class="dot t-${esc(e.tipo || 'sistema')}"></span><span>${esc(e.texto)}</span></div>`;
   }
-  $('eventList').innerHTML = html;
+  setHTML($('eventList'), html);
   show('eventEmpty', !list.length);
   text('eventEmpty', eventsStatus || (all.length ? 'No hay eventos de este tipo.' : 'Todavía no hay eventos. Aparecen cuando el ESP32 con firmware 6.0 se conecta.'));
 }
@@ -615,14 +657,14 @@ function checkCalibration() {
 }
 function renderPumpConfig() {
   const d = pumpsFresh() ? pumpData : null;
-  $('pumpConfig').innerHTML = (d ? [
+  setHTML($('pumpConfig'), (d ? [
     ['Automático', `Arranca abajo de ${d.rearmeVivienda}% · se apaga en ${d.llenoVivienda}%`],
     ['Botón Encender', `Llena hasta ${d.limiteVivienda}%; nunca pasa de ahí`],
     ['Tinaco principal', `Bombea con ${d.arranque}% o más · se detiene abajo de ${d.paro}%`],
     ['Tiempo máximo', number(d.tiempoMax) && d.tiempoMax > 0 ? `${d.tiempoMax} s seguidos` : 'Sin límite'],
     ['Sin avance', 'Se bloquea si en 30 s la vivienda no sube 2%'],
     ['Pines', 'Bomba 1 GPIO 26 · Bomba 2 GPIO 32']
-  ] : [['Estado', 'Esperando al ESP32']]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('');
+  ] : [['Estado', 'Esperando al ESP32']]).map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join(''));
 }
 function renderTheme() {
   const t = store.get('aqua-tema', 'sistema');
@@ -633,7 +675,7 @@ function applyTheme(choice) {
   const t = store.get('aqua-tema', 'sistema');
   const dark = t === 'oscuro' || (t === 'sistema' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0a0a0a' : '#ffffff';
+  document.querySelector('meta[name="theme-color"]').content = dark ? '#021120' : '#e6f7ff';
   renderTheme();
 }
 
@@ -644,7 +686,9 @@ function renderHouse() {
   const lv = number(x.nivel) ? clamp(x.nivel) : null;
   const svg = $('houseSvg');
   if (svg && !svg.dataset.built) {
-    svg.innerHTML = vessel('houseBig', housePath(80, 10, 160, 62, 12), 10, 150, 6, 148, role?.house === 'casa2' ? 'var(--t2)' : 'var(--t1)');
+    svg.innerHTML = vessel('houseBig', housePath(80, 10, 160, 62, 12), 10, 150, 6, 148, role?.house === 'casa2' ? 2 : 1,
+      `<g class="bubbles">${[[50, 0], [70, 1.2], [92, 0.6], [110, 1.9], [64, 2.6]].map(([x, d]) => `<circle class="bubble" cx="${x}" cy="10" r="2.2" style="animation-delay:${d}s"/>`).join('')}</g>`) +
+      '<path class="shine" d="M34 84v50"/>';
     svg.dataset.built = '1';
   }
   setWater('houseBig', lv);
@@ -664,7 +708,6 @@ function renderAll() {
   renderPumps();   // Primero: resuelve confirmaciones pendientes
   if (currentPage === 'overview') { renderNetwork(); renderAlerts(); }
   if (currentPage === 'sensors') renderSensors();
-  if (currentPage === 'events') renderEvents();
   if (currentPage === 'settings') { renderNotifSettings(); renderTheme(); renderCalibration(); renderPumpConfig(); }
   checkNotifications();
 }
@@ -801,13 +844,51 @@ function startDemo() {
   demoTimer = setInterval(() => demoTick(true), 5000);
 }
 
+
+// Números que suben o bajan contando (ej. 42% -> 58%).
+function countTo(el, value) {
+  if (!el) return;
+  if (value === null) { el.textContent = '—'; el.dataset.v = ''; return; }
+  const from = el.dataset.v === undefined || el.dataset.v === '' ? value : Number(el.dataset.v);
+  el.dataset.v = value;
+  if (from === value || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = value + '%'; return; }
+  const start = performance.now(), dur = 900;
+  const step = t => {
+    if (el.dataset.v !== String(value)) return;   // Llegó otro valor: ese manda
+    const k = Math.min(1, (t - start) / dur), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = Math.round(from + (value - from) * e) + '%';
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// Burbujas que suben por el fondo de toda la página.
+function buildBubbles() {
+  const box = $('bubblesBg'); if (!box || box.childElementCount) return;
+  const n = innerWidth < 760 ? 10 : 18;
+  for (let i = 0; i < n; i++) {
+    const b = document.createElement('span');
+    const s = 6 + Math.random() * 16;
+    b.style.cssText = `--x:${Math.random() * 100}%;--s:${s.toFixed(1)}px;--d:${(12 + Math.random() * 14).toFixed(1)}s;--delay:${(-Math.random() * 26).toFixed(1)}s;--drift:${(Math.random() * 60 - 30).toFixed(0)}px`;
+    box.append(b);
+  }
+}
+// Efecto gota (onda) al tocar botones.
+document.addEventListener('pointerdown', e => {
+  const b = e.target.closest('.btn, .chip, .nav-link, .icon-btn, .segmented button');
+  if (!b || b.disabled || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const r = b.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+  const s = document.createElement('span'); s.className = 'ripple';
+  s.style.cssText = `width:${d}px;height:${d}px;left:${e.clientX - r.left - d / 2}px;top:${e.clientY - r.top - d / 2}px`;
+  b.append(s); s.addEventListener('animationend', () => s.remove());
+});
+
 // 14. Eventos de la interfaz ---------------------------------------------------
 $('themePublic').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'claro' : 'oscuro'));
 $('themeButton').addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'claro' : 'oscuro'));
 $$('[data-theme-choice]').forEach(b => b.addEventListener('click', () => applyTheme(b.dataset.themeChoice)));
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyTheme());
 let resizeTimer = null;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (currentPage === 'history') renderHistory(); }, 150); });
+window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { moveNavInk(); if (currentPage === 'history') renderHistory(); }, 150); });
 $('loginForm').addEventListener('submit', login);
 $('demoButton').addEventListener('click', startDemo);
 $('showPassword').addEventListener('click', () => {
@@ -843,5 +924,6 @@ setInterval(() => {
   if (currentPage === 'history' && dayLoadedFor && dayLoadedFor < dayKey(new Date()) && selectedDay === shiftDay(dayKey(new Date()), -1) && demo) loadDay(dayKey(new Date()));
 }, 1000);
 applyTheme();
+buildBubbles();
 buildLoginArt();
 initFirebase();
