@@ -310,7 +310,7 @@ function pumpsFresh() { return Boolean(pumpData) && (demo || (connected && fresh
 function pumpLabel(p, fresh) {
   if (!fresh) return 'Sin confirmación del ESP32';
   if (p.encendida === true) return p.modo === 'manual' ? 'Encendida · manual' : 'Encendida · automático';
-  if (p.bloqueoTiempo || p.bloqueoAvance) return 'Bloqueada';
+  if (p.bloqueoTiempo || p.bloqueoAvance || p.bloqueoCruce) return 'Bloqueada';
   return p.modo === 'apagada' ? 'Apagada' : 'En automático';
 }
 function renderPumps() {
@@ -332,7 +332,7 @@ function renderPumps() {
     const enLimite = number(nivelCasa) && nivelCasa >= limite;
     $$(`[data-pump-state="${n}"]`).forEach(el => { el.textContent = pumpLabel(p, fresh); });
     $$(`[data-pump-reason="${n}"]`).forEach(el => { el.textContent = fresh ? display(p.motivo) + (p.aviso ? ' · ' + p.aviso : '') : ''; });
-    $$(`[data-pump-dot="${n}"]`).forEach(el => { el.dataset.state = !fresh ? '' : on ? 'on' : (p.bloqueoTiempo || p.bloqueoAvance) ? 'bad' : p.modo === 'apagada' ? 'off' : 'auto'; });
+    $$(`[data-pump-dot="${n}"]`).forEach(el => { el.dataset.state = !fresh ? '' : on ? 'on' : (p.bloqueoTiempo || p.bloqueoAvance || p.bloqueoCruce) ? 'bad' : p.modo === 'apagada' ? 'off' : 'auto'; });
     $$(`[data-pump-on="${n}"]`).forEach(b => {
       b.disabled = !enabled || enLimite || (on && p.modo === 'manual');
       b.title = enLimite ? `La vivienda está en ${Math.round(nivelCasa)}%: no se enciende en ${limite}% o más.` : `Llenar ahora hasta ${limite}%`;
@@ -361,7 +361,7 @@ function computeAlerts() {
   const st = freshness();
   if (st === 'offline') add('bad', 'El ESP32 no está mandando datos', 'Revisa su alimentación, que el hotspot esté en 2.4 GHz y que el teléfono tenga datos.', 'esp');
   if (!demo && device?.reinicio === 'baja_energia' && st === 'online') add('warn', 'El ESP32 se reinició por falta de energía', 'Pasa cuando una bomba arranca en la misma fuente. Usa una fuente aparte para las bombas.');
-  if (pumpsFresh() && pumpData.desborde) add('bad', `Vivienda ${pumpData.casaDesborde || ''} llegó al 100%`, 'Se apagaron las dos bombas por seguridad. Vuelven a trabajar cuando esa vivienda baje de 95%. Revisa que cada manguera llegue a su casa.', 'desborde');
+  if (pumpsFresh() && pumpData.desborde) add('warn', `Vivienda ${pumpData.casaDesborde || ''} está al 100%`, 'Su bomba no enciende hasta que baje. La otra vivienda se sigue llenando con su propia bomba.', 'desborde');
   if (sensorsFresh()) {
     TANKS.forEach(t => {
       const x = tankData(t.key);
@@ -377,7 +377,7 @@ function computeAlerts() {
   if (pumpsFresh()) {
     for (const n of [1, 2]) {
       const b = pumpData?.['bomba' + n] || {};
-      if (b.bloqueoTiempo || b.bloqueoAvance) add('bad', `Bomba ${n} bloqueada`, display(b.motivo) + '. Revisa y presiona Encender para reintentar.', 'bloqueo' + n);
+      if (b.bloqueoTiempo || b.bloqueoAvance || b.bloqueoCruce) add('bad', `Bomba ${n} bloqueada`, display(b.motivo) + '. Revisa y presiona Encender para reintentar.', 'bloqueo' + n);
       if (b.encendida === true) add('fill', `Vivienda ${n} se está llenando`, `Bomba ${n} encendida · el tinaco va en ${pct(tankData(TANKS[n].key).nivel)}.`, 'llenando' + n);
     }
   }
@@ -393,7 +393,7 @@ const NOTIF_OPTIONS = {
   admin: [
     ['llenando', 'Una vivienda empieza a llenarse'],
     ['lleno', 'Una vivienda ya se llenó'],
-    ['desborde', 'Una vivienda llega al 100% (se apagan las bombas)'],
+    ['desborde', 'Una vivienda llega al 100%'],
     ['principal', 'El tinaco principal baja del mínimo para bombear'],
     ['bloqueo', 'Una bomba se bloquea por una protección'],
     ['esp', 'El ESP32 deja de mandar datos']
@@ -500,10 +500,10 @@ function checkNotifications() {
       fire('llenando', 'llenando', 'Tu tinaco se está llenando', `Va en ${lv}. Se detiene solo al llenarse.`, 'fill', 2);
       fire('lleno', 'lleno', 'Tu tinaco ya está lleno', `Llegó a ${lv}.`, 'ok', 10);
       fire('bajo', 'bajo', 'Tu tinaco está bajo', `Va en ${lv}. Se llenará si hay agua en el tinaco principal.`, 'warn', 30);
-      fire('desborde', 'desborde', 'Tu tinaco llegó al 100%', 'Se apagaron las bombas por seguridad.', 'bad', 5);
+      fire('desborde', 'desborde', 'Tu tinaco llegó al 100%', 'Está completamente lleno.', 'ok', 5);
     } else {
       const p = tankData('principal');
-      fire('desborde', 'desborde', `¡Vivienda ${pumpData?.casaDesborde || ''} al 100%!`, 'Se apagaron las dos bombas por seguridad.', 'bad', 5);
+      fire('desborde', 'desborde', `Vivienda ${pumpData?.casaDesborde || ''} al 100%`, 'Su tinaco está completamente lleno; su bomba no enciende.', 'warn', 5);
       fire('esp', 'esp', 'El ESP32 dejó de mandar datos', 'Revisa su alimentación y el hotspot.', 'bad', 15);
       fire('principal', 'principal', 'Poca agua en el tinaco principal', `Está en ${pct(p.nivel)}. Las bombas no pueden repartir.`, 'warn', 15);
       for (const n of [1, 2]) {
@@ -895,7 +895,7 @@ function renderHouse() {
   text('houseUpdated', number(houseData?.ultimaActualizacion) ? `Actualizado ${ago(houseData.ultimaActualizacion)}` : '—');
   text('houseNotice', !recent ? 'Sin información reciente. El sistema puede estar apagado o sin internet.'
     : lv === null ? 'El sensor de tu tinaco no da lectura. Avísale al administrador.'
-    : houseData.desborde ? 'Tu tinaco llegó al 100%: se apagaron las bombas por seguridad.'
+    : houseData.desborde ? 'Tu tinaco está completamente lleno (100%).'
     : filling ? 'El agua viene en camino desde el tinaco principal. Se detiene sola al llenarse.'
     : houseData.bombaBloqueada ? 'La bomba de tu tinaco se detuvo por seguridad. Avísale al administrador.'
     : lv < 50 ? 'Abajo de la mitad: se llenará solo si hay agua en el tinaco principal.' : 'Tu tinaco tiene agua suficiente.');

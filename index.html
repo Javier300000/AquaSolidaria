@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="styles.css?v=14">
   <script>
     // Tema antes de pintar la página (evita el destello blanco en modo oscuro).
     try {
@@ -18,7 +18,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch { document.documentElement.dataset.theme = 'light'; }
   </script>
-  <script type="module" src="app.js?v=13"></script>
+  <script type="module" src="app.js?v=14"></script>
 </head>
 <body>
   <!-- Fondo de océano: brillo, burbujas y olas (solo decoración). -->
@@ -231,7 +231,7 @@
               <div class="setting-actions"><button id="swapButton" class="btn small" type="button">Intercambiar</button></div>
             </div>
           </div>
-          <p id="swapMsg" class="note muted small">Úsalo si al prender la Bomba 1 el agua llega a la Vivienda 2 (y al revés). El ESP32 apaga las dos bombas, cambia los pines y lo recuerda aunque se reinicie.</p>
+          <p id="swapMsg" class="note muted small">Úsalo si al prender la Bomba 1 el agua llega a la Vivienda 2 (y al revés). El ESP32 apaga las dos bombas, cambia los pines y lo recuerda aunque se reinicie. Si una bomba manda agua a la casa equivocada, el ESP32 la bloquea solo.</p>
         </div>
 
         <div id="calibrationBlock" hidden>
