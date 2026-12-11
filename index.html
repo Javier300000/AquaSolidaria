@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
   <script>
     // Tema antes de pintar la página (evita el destello blanco en modo oscuro).
     try {
@@ -18,7 +18,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch { document.documentElement.dataset.theme = 'light'; }
   </script>
-  <script type="module" src="app.js?v=12"></script>
+  <script type="module" src="app.js?v=13"></script>
 </head>
 <body>
   <!-- Fondo de océano: brillo, burbujas y olas (solo decoración). -->
@@ -163,6 +163,24 @@
         <p id="dayNote" class="note muted small"></p>
       </section>
 
+      <!-- Consumo -->
+      <section id="consumo" class="page" hidden>
+        <div class="page-head">
+          <h1>Consumo</h1>
+          <p class="muted">Cuánta agua usa cada vivienda, calculado con el historial del ESP32.</p>
+        </div>
+        <div id="usageToday" class="usage-cards"></div>
+        <h2 class="section-title">Hoy por hora</h2>
+        <div class="chart-box"><svg id="usageHours" class="chart" viewBox="0 0 720 220" role="img" aria-label="Consumo por hora"></svg></div>
+        <h2 class="section-title">Últimos 7 días</h2>
+        <div class="chart-box"><svg id="usageWeek" class="chart" viewBox="0 0 720 220" role="img" aria-label="Consumo de los últimos 7 días"></svg></div>
+        <div class="legend">
+          <span><i style="background:var(--t1)"></i>Vivienda 1</span>
+          <span><i style="background:var(--t2)"></i>Vivienda 2</span>
+        </div>
+        <p id="usageNote" class="note muted small">Se suma cada bajada del nivel entre lecturas (cada 10 min); las subidas son llenado y no cuentan como consumo. Para verlo en litros, escribe la capacidad de cada tinaco en Ajustes.</p>
+      </section>
+
       <!-- Eventos -->
       <section id="events" class="page" hidden>
         <div class="page-head">
@@ -194,9 +212,7 @@
               <button id="notifEnable" class="btn small" type="button">Activar</button>
             </div>
           </div>
-          <label class="check"><input type="checkbox" data-notif="principal"><span>El tinaco principal baja del mínimo para bombear</span></label>
-          <label class="check"><input type="checkbox" data-notif="bloqueo"><span>Una bomba se bloquea por una protección</span></label>
-          <label class="check"><input type="checkbox" data-notif="esp"><span>El ESP32 deja de mandar datos</span></label>
+          <div id="notifOptions"></div>
         </div>
         <p class="note muted small">Llegan mientras la página esté abierta, aunque esté en segundo plano. En iPhone, primero agrega la página a la pantalla de inicio.</p>
 
@@ -207,19 +223,32 @@
           <button type="button" data-theme-choice="sistema">Sistema</button>
         </div>
 
+        <div id="pumpSwapBlock" hidden>
+          <h2 class="section-title">Bombas</h2>
+          <div class="list">
+            <div class="setting">
+              <div><b>Intercambiar bombas</b><small id="swapState" class="muted">—</small></div>
+              <div class="setting-actions"><button id="swapButton" class="btn small" type="button">Intercambiar</button></div>
+            </div>
+          </div>
+          <p id="swapMsg" class="note muted small">Úsalo si al prender la Bomba 1 el agua llega a la Vivienda 2 (y al revés). El ESP32 apaga las dos bombas, cambia los pines y lo recuerda aunque se reinicie.</p>
+        </div>
+
         <div id="calibrationBlock" hidden>
           <h2 class="section-title">Calibración</h2>
           <p class="muted small">Vacío = distancia del sensor al fondo (0%). Lleno = distancia del sensor al agua en el 100%; lo que sobra es aire que protege al sensor. El ESP32 revisa los valores antes de guardarlos.</p>
           <div id="calibrationRows" class="list"></div>
         </div>
 
-        <h2 class="section-title">Reglas de las bombas</h2>
-        <dl id="pumpConfig" class="facts"></dl>
+        <div id="pumpRulesBlock">
+          <h2 class="section-title">Reglas de las bombas</h2>
+          <dl id="pumpConfig" class="facts"></dl>
+        </div>
 
         <h2 class="section-title">Acerca de</h2>
         <dl class="facts">
-          <div><dt>Página</dt><dd>6.0</dd></div>
-          <div><dt>Firmware del ESP32</dt><dd id="aboutFirmware">—</dd></div>
+          <div><dt>Página</dt><dd>6.2</dd></div>
+          <div id="aboutFirmwareRow"><dt>Firmware del ESP32</dt><dd id="aboutFirmware">—</dd></div>
           <div><dt>Cuenta</dt><dd id="roleLabel">—</dd></div>
         </dl>
       </section>
@@ -234,6 +263,7 @@
           <svg id="houseSvg" class="house-svg" viewBox="0 0 160 170" aria-hidden="true"></svg>
           <div>
             <div class="big" id="houseLevel">—</div>
+            <p id="houseFilling" class="filling-chip" hidden><span class="drop-anim"></span>Se está llenando</p>
             <p id="houseNotice" class="muted">—</p>
           </div>
         </div>
@@ -245,6 +275,7 @@
     </main>
   </div>
 
+  <div id="toasts" class="toasts" aria-live="polite"></div>
   <noscript>Activa JavaScript para usar AquaSolidaria.</noscript>
 </body>
 </html>
