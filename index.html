@@ -9,7 +9,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>
     // Tema antes de pintar la página (evita el destello blanco en modo oscuro).
     try {
@@ -18,7 +18,7 @@
       document.documentElement.dataset.theme = dark ? 'dark' : 'light';
     } catch { document.documentElement.dataset.theme = 'light'; }
   </script>
-  <script type="module" src="app.js?v=14"></script>
+  <script type="module" src="app.js?v=15"></script>
 </head>
 <body>
   <!-- Fondo de océano: brillo, burbujas y olas (solo decoración). -->
@@ -81,39 +81,66 @@
           <p id="statusLine" class="muted">—</p>
         </div>
         <ul id="alertsQuick" class="alerts"></ul>
+        <div class="kpis">
+          <div class="kpi" style="--c:var(--t0)"><span class="kpi-icon" data-icon="drop"></span><div><small>Tinaco principal</small><b id="kpiMain">—</b></div></div>
+          <div class="kpi" style="--c:var(--aqua)"><span class="kpi-icon" data-icon="pump"></span><div><small>Bombas trabajando</small><b id="kpiPumps">—</b></div></div>
+          <div class="kpi" style="--c:var(--t2)"><span class="kpi-icon" data-icon="home"></span><div><small>Viviendas llenas</small><b id="kpiHouses">—</b></div></div>
+          <div class="kpi" style="--c:var(--accent)"><span class="kpi-icon" data-icon="wifi"></span><div><small>Señal WiFi</small><b id="kpiSignal">—</b></div></div>
+        </div>
         <div class="network">
           <svg id="network" viewBox="0 0 360 250" role="img" aria-label="Red de agua: tinaco principal, bombas y dos viviendas"></svg>
         </div>
 
         <h2 class="section-title">Bombas</h2>
-        <div class="list">
-          <div class="pump">
-            <span class="dot" data-pump-dot="1"></span>
-            <div class="pump-text">
-              <b>Bomba 1 <span class="muted">→ Vivienda 1</span></b>
-              <span data-pump-state="1">—</span>
-              <small class="muted" data-pump-reason="1"></small>
+        <div class="pump-grid">
+          <article class="pump-card" data-card="1" style="--c:var(--t1)">
+            <div class="pump-top">
+              <span class="impeller" data-impeller="1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="imp-ring"/><g class="imp-rotor"><path d="M20 20c0-7 3-11 7-11s3 6-7 11Z"/><path d="M20 20c6 3.5 8 8 6 11.5s-7-1-6-11.5Z"/><path d="M20 20c-6 3.5-11 3-13-.5s4-7.5 13 .5Z"/></g><circle cx="20" cy="20" r="3" class="imp-hub"/></svg></span>
+              <div class="pump-title"><b>Bomba 1 <span class="pro-badge" data-pro="1" hidden>PRO</span></b><span class="muted small">Llena la Vivienda 1</span></div>
+              <div class="mode-switch" data-mode-switch="1" data-active="auto" role="radiogroup" aria-label="Modo de la bomba 1">
+                <span class="mode-pill"></span>
+                <button type="button" role="radio" data-mode="1:auto">Automático</button>
+                <button type="button" role="radio" data-mode="1:manual">Manual</button>
+              </div>
             </div>
-            <div class="pump-actions">
-              <button class="btn" type="button" data-pump-on="1">Encender</button>
+            <div class="pump-status"><span class="dot" data-pump-dot="1"></span><b data-pump-state="1">—</b></div>
+            <div class="pump-level">
+              <div class="pump-level-bar"><i data-pump-level="1"></i></div>
+              <span class="pump-level-text" data-pump-level-text="1">—</span>
+            </div>
+            <small class="muted pump-reason" data-pump-reason="1"></small>
+            <div class="pump-manual" data-manual-actions="1">
+              <button class="btn power" type="button" data-pump-on="1"><span data-icon="power"></span>Encender</button>
               <button class="btn ghost" type="button" data-pump-off="1">Apagar</button>
             </div>
-          </div>
-          <div class="pump">
-            <span class="dot" data-pump-dot="2"></span>
-            <div class="pump-text">
-              <b>Bomba 2 <span class="muted">→ Vivienda 2</span></b>
-              <span data-pump-state="2">—</span>
-              <small class="muted" data-pump-reason="2"></small>
+            <p class="pump-auto muted small" data-auto-note="1">Se enciende sola cuando hace falta agua.</p>
+          </article>
+          <article class="pump-card" data-card="2" style="--c:var(--t2)">
+            <div class="pump-top">
+              <span class="impeller" data-impeller="2"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18" class="imp-ring"/><g class="imp-rotor"><path d="M20 20c0-7 3-11 7-11s3 6-7 11Z"/><path d="M20 20c6 3.5 8 8 6 11.5s-7-1-6-11.5Z"/><path d="M20 20c-6 3.5-11 3-13-.5s4-7.5 13 .5Z"/></g><circle cx="20" cy="20" r="3" class="imp-hub"/></svg></span>
+              <div class="pump-title"><b>Bomba 2 <span class="pro-badge" data-pro="2" hidden>PRO</span></b><span class="muted small">Llena la Vivienda 2</span></div>
+              <div class="mode-switch" data-mode-switch="2" data-active="auto" role="radiogroup" aria-label="Modo de la bomba 2">
+                <span class="mode-pill"></span>
+                <button type="button" role="radio" data-mode="2:auto">Automático</button>
+                <button type="button" role="radio" data-mode="2:manual">Manual</button>
+              </div>
             </div>
-            <div class="pump-actions">
-              <button class="btn" type="button" data-pump-on="2">Encender</button>
+            <div class="pump-status"><span class="dot" data-pump-dot="2"></span><b data-pump-state="2">—</b></div>
+            <div class="pump-level">
+              <div class="pump-level-bar"><i data-pump-level="2"></i></div>
+              <span class="pump-level-text" data-pump-level-text="2">—</span>
+            </div>
+            <small class="muted pump-reason" data-pump-reason="2"></small>
+            <div class="pump-manual" data-manual-actions="2">
+              <button class="btn power" type="button" data-pump-on="2"><span data-icon="power"></span>Encender</button>
               <button class="btn ghost" type="button" data-pump-off="2">Apagar</button>
             </div>
-          </div>
+            <p class="pump-auto muted small" data-auto-note="2">Se enciende sola cuando hace falta agua.</p>
+          </article>
         </div>
         <div class="under-list">
-          <button class="btn ghost small" type="button" data-pumps-off>Apagar ambas</button>
+          <button class="btn ghost small" type="button" data-pumps-auto>Las dos en automático</button>
+          <button class="btn ghost small" type="button" data-pumps-off>Apagar las dos</button>
           <span class="muted small" data-pump-message></span>
         </div>
 
@@ -184,9 +211,13 @@
       <!-- Eventos -->
       <section id="events" class="page" hidden>
         <div class="page-head">
-          <h1>Eventos</h1>
-          <p class="muted">Lo que hizo el sistema, con fecha y hora.</p>
+          <h1>Avisos</h1>
+          <p class="muted">Mensajes de las viviendas y lo que hizo el sistema.</p>
         </div>
+        <h2 class="section-title">Mensajes de las viviendas <span id="msgCount" class="count-badge" hidden></span></h2>
+        <div id="inbox" class="inbox"></div>
+        <p id="inboxEmpty" class="note muted" hidden>No hay mensajes de las viviendas.</p>
+        <h2 class="section-title">Eventos del sistema</h2>
         <div class="chips" id="eventFilters">
           <button class="chip active" type="button" data-filter="todo">Todo</button>
           <button class="chip" type="button" data-filter="bombas">Bombas</button>
@@ -223,6 +254,16 @@
           <button type="button" data-theme-choice="sistema">Sistema</button>
         </div>
 
+        <div id="priorityBlock" hidden>
+          <h2 class="section-title">Prioridad de llenado</h2>
+          <div class="segmented wide" id="priorityChoice">
+            <button type="button" data-priority="0">Las dos a la vez</button>
+            <button type="button" data-priority="1">Vivienda 1 primero</button>
+            <button type="button" data-priority="2">Vivienda 2 primero</button>
+          </div>
+          <p id="priorityMsg" class="note muted small">La vivienda con prioridad (PRO) se llena primero; la otra, en automático, espera a que termine. El botón Encender en modo manual siempre funciona.</p>
+        </div>
+
         <div id="pumpSwapBlock" hidden>
           <h2 class="section-title">Bombas</h2>
           <div class="list">
@@ -247,7 +288,7 @@
 
         <h2 class="section-title">Acerca de</h2>
         <dl class="facts">
-          <div><dt>Página</dt><dd>6.2</dd></div>
+          <div><dt>Página</dt><dd>6.3</dd></div>
           <div id="aboutFirmwareRow"><dt>Firmware del ESP32</dt><dd id="aboutFirmware">—</dd></div>
           <div><dt>Cuenta</dt><dd id="roleLabel">—</dd></div>
         </dl>
@@ -262,6 +303,7 @@
         <div class="house">
           <svg id="houseSvg" class="house-svg" viewBox="0 0 160 170" aria-hidden="true"></svg>
           <div>
+            <span id="housePro" class="pro-badge big-pro" hidden>PRO · se llena primero</span>
             <div class="big" id="houseLevel">—</div>
             <p id="houseFilling" class="filling-chip" hidden><span class="drop-anim"></span>Se está llenando</p>
             <p id="houseNotice" class="muted">—</p>
@@ -270,7 +312,27 @@
         <dl class="facts">
           <div><dt>Distancia al agua</dt><dd id="houseDistance">—</dd></div>
           <div><dt>Sensor</dt><dd id="houseSensor">—</dd></div>
+          <div><dt>Bomba</dt><dd id="housePump">—</dd></div>
         </dl>
+
+        <h2 class="section-title">Avisar al administrador</h2>
+        <div class="compose">
+          <div class="quick">
+            <button type="button" class="quick-btn" data-msg-type="agua"><span data-icon="drop"></span>Necesito agua</button>
+            <button type="button" class="quick-btn" data-msg-type="bomba"><span data-icon="pump"></span>Mi bomba no funciona</button>
+            <button type="button" class="quick-btn" data-msg-type="fuga"><span data-icon="alert"></span>Hay una fuga</button>
+            <button type="button" class="quick-btn" data-msg-type="sensor"><span data-icon="sensor"></span>El nivel marca mal</button>
+            <button type="button" class="quick-btn" data-msg-type="otro"><span data-icon="list"></span>Otro</button>
+          </div>
+          <textarea id="msgText" rows="3" maxlength="300" placeholder="Escribe los detalles (opcional)"></textarea>
+          <div class="compose-foot">
+            <span id="msgStatus" class="muted small">Elige un motivo.</span>
+            <button id="msgSend" class="btn" type="button" disabled><span data-icon="send"></span>Enviar</button>
+          </div>
+        </div>
+        <h2 class="section-title">Mis mensajes</h2>
+        <div id="myMessages" class="inbox"></div>
+        <p id="myMessagesEmpty" class="note muted">Todavía no has enviado mensajes.</p>
       </section>
     </main>
   </div>

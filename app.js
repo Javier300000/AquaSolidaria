@@ -52,14 +52,20 @@ const icons = {
   left: '<path d="m15 6-6 6 6 6"/>',
   usage: '<path d="M12 3c-2.5 3.6-5 6.4-5 9.2a5 5 0 0 0 10 0C17 9.4 14.5 6.6 12 3Z"/><path d="M4 21h16M7 21v-3m5 3v-5m5 5v-2"/>',
   alert: '<path d="M12 3 2 20h20Z"/><path d="M12 10v4m0 3v.5"/>',
-  right: '<path d="m9 6 6 6-6 6"/>'
+  right: '<path d="m9 6 6 6-6 6"/>',
+  pump: '<circle cx="12" cy="12" r="8"/><path d="M12 12c0-4 2-6 4-6s1.5 3.5-4 6Zm0 0c3.5 2 4.5 4.5 3.5 6.5s-4-.6-3.5-6.5Zm0 0c-3.5 2-6.2 1.6-7.2-.3s2.2-4.2 7.2.3Z"/>',
+  wifi: '<path d="M2.5 9a14 14 0 0 1 19 0M5.5 12.5a9.5 9.5 0 0 1 13 0M8.7 16a5 5 0 0 1 6.6 0"/><circle cx="12" cy="19" r="1"/>',
+  power: '<path d="M12 3v8"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>',
+  send: '<path d="M4 12 20 4l-6 16-3-7-7-1Z"/><path d="m11 13 9-9"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4Z"/><path d="M10 20a2 2 0 0 0 4 0"/>'
 };
 const iconSVG = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[n] || icons.drop}</svg>`;
 $$('[data-icon]').forEach(el => { el.insertAdjacentHTML('afterbegin', iconSVG(el.dataset.icon)); });
 
 const PAGES = {
   overview: ['home', 'Inicio'], sensors: ['sensor', 'Sensores'], history: ['chart', 'Historial'],
-  consumo: ['usage', 'Consumo'], events: ['list', 'Eventos'], settings: ['settings', 'Ajustes'], housing: ['drop', 'Mi tinaco']
+  consumo: ['usage', 'Consumo'], events: ['bell', 'Avisos'], settings: ['settings', 'Ajustes'], housing: ['drop', 'Mi tinaco']
 };
 const TANKS = [
   { key: 'principal', h: 'p', name: 'Principal', pins: 'TRIG 5 · ECHO 18', color: 'var(--t0)' },
@@ -95,7 +101,7 @@ function go(page) {
   const shown = $(page);
   shown.classList.remove('enter'); void shown.offsetWidth; shown.classList.add('enter');
   if (page === 'history') loadDay(selectedDay);
-  if (page === 'events') { $('eventList')._html = null; renderEvents(); }
+  if (page === 'events') { $('eventList')._html = null; renderEvents(); renderInbox(); }
   if (page === 'consumo') loadUsage();
   window.scrollTo(0, 0);
   moveNavInk();
@@ -125,6 +131,7 @@ function openShell(selectedRole) {
   show('welcome', false); show('shell', true); show('demoBanner', demo);
   show('calibrationBlock', Boolean(role.admin || demo));
   show('pumpSwapBlock', Boolean(role.admin || demo));
+  show('priorityBlock', Boolean(role.admin || demo));
   show('pumpRulesBlock', !role.house);
   show('aboutFirmwareRow', !role.house);
   if (role.house) text('houseTitle', role.name);
@@ -237,6 +244,7 @@ function buildNetwork() {
     <path class="pipe" d="M180 110V138M70 152V138H290V152"/>
     <path id="flow1" class="flow" d="M180 110V138H70V152"/>
     <path id="flow2" class="flow" d="M180 110V138H290V152"/>
+    ${[1, 2].map(n => `<g id="dots${n}" class="flow-dots">${[0, 1, 2, 3, 4].map(k => `<circle r="${k % 2 ? 2 : 2.8}"><animateMotion dur="1.5s" repeatCount="indefinite" begin="-${(k * 0.3).toFixed(1)}s" path="${n === 1 ? 'M180 110V138H70V152' : 'M180 110V138H290V152'}"/></circle>`).join('')}</g>`).join('')}
     ${vessel('netMain', roundRect(135, 18, 90, 92, 12), 18, 92, 135, 90, 0, bub(180, 18, 'calm'))}
     <path class="shine" d="M145 34v52"/>
     ${house(1, 70)}
@@ -263,15 +271,17 @@ function renderNetwork() {
     countTo($(ids[i] + 'Num'), number(x.nivel) ? Math.round(clamp(x.nivel)) : null);
     $(ids[i] + 'Num')?.classList.toggle('in-water', number(x.nivel) && x.nivel >= underWater[i]);
     const sub = number(x.distanciaCm) ? `${x.distanciaCm.toFixed(1)} cm` : fresh ? stateInfo(x.estadoUltrasonico)[1] : 'Sin lectura';
-    if (i === 0) text('netMainSub', sub); else text(`net${i}Label`, `${t.name} · ${sub}`);
+    if (i === 0) text('netMainSub', sub); else text(`net${i}Label`, `${t.name}${pumpsFresh() && pumpData?.prioridad === i ? ' · PRO' : ''} · ${sub}`);
   });
   const pf = pumpsFresh();
   for (const n of [1, 2]) {
     const on = pf && pumpData?.['bomba' + n]?.encendida === true;
     $('pump' + n)?.classList.toggle('on', on);
     $('flow' + n)?.classList.toggle('on', on);
+    $('dots' + n)?.classList.toggle('on', on);
     $(`net${n}Clip`)?.classList.toggle('filling', on);
   }
+  document.querySelector('.network')?.classList.toggle('waiting', !fresh);
 }
 function buildLoginArt() {
   const svg = $('loginArt'); if (!svg || svg.dataset.built) return;
@@ -303,15 +313,18 @@ function renderSensors() {
   }).join(''));
 }
 
-// 05. Bombas: orden = (hora del servidor en ms) * 10 + acción (1 encender, 2 apagar).
+// 05. Bombas: orden = (hora del servidor en ms) * 10 + acción
+// (1 encender, 2 apagar, 3 modo automático, 4 modo manual).
+// En el ESP32: modo "automatico" = automático; "apagada"/"manual" = modo manual (apagada / llenando).
 let pumpSending = false, pumpMessage = '', pumpPending = null;
-const canPump = () => !demo && firebase && ['Administrador', 'Operador'].includes(role?.name);
+const canPump = () => (demo || (firebase && ['Administrador', 'Operador'].includes(role?.name)));
 function pumpsFresh() { return Boolean(pumpData) && (demo || (connected && freshness() === 'online' && isRecent(pumpData.ultimaActualizacion))); }
+const isAuto = p => p.modo !== 'apagada' && p.modo !== 'manual';
 function pumpLabel(p, fresh) {
   if (!fresh) return 'Sin confirmación del ESP32';
-  if (p.encendida === true) return p.modo === 'manual' ? 'Encendida · manual' : 'Encendida · automático';
   if (p.bloqueoTiempo || p.bloqueoAvance || p.bloqueoCruce) return 'Bloqueada';
-  return p.modo === 'apagada' ? 'Apagada' : 'En automático';
+  if (p.encendida === true) return isAuto(p) ? 'Mandando agua · automático' : 'Mandando agua · manual';
+  return isAuto(p) ? 'Automático · en espera' : 'Manual · apagada';
 }
 function renderPumps() {
   const d = pumpData, fresh = pumpsFresh();
@@ -325,33 +338,65 @@ function renderPumps() {
     } else if (Date.now() - pumpPending.start > 15000) { pumpMessage = 'El ESP32 no confirmó la orden.'; pumpPending = null; }
   }
   const limite = number(d?.limiteVivienda) ? d.limiteVivienda : 90;
+  const rearme = number(d?.rearmeVivienda) ? d.rearmeVivienda : 85, lleno = number(d?.llenoVivienda) ? d.llenoVivienda : 90;
   for (const n of [1, 2]) {
     const p = fresh ? (d?.['bomba' + n] || {}) : {};
-    const on = p.encendida === true;
+    const on = p.encendida === true, auto = isAuto(p);
+    const blocked = p.bloqueoTiempo || p.bloqueoAvance || p.bloqueoCruce;
     const nivelCasa = tankData(TANKS[n].key).nivel;
     const enLimite = number(nivelCasa) && nivelCasa >= limite;
+    const card = document.querySelector(`[data-card="${n}"]`);
+    card?.classList.toggle('on', on);
+    card?.classList.toggle('blocked', Boolean(blocked));
+    card?.classList.toggle('pro', fresh && d?.prioridad === n);
+    $$(`[data-pro="${n}"]`).forEach(el => { el.hidden = !(fresh && d?.prioridad === n); });
+    const sw = document.querySelector(`[data-mode-switch="${n}"]`);
+    if (sw) {
+      sw.dataset.active = fresh ? (auto ? 'auto' : 'manual') : sw.dataset.active;
+      sw.querySelectorAll('button').forEach(b => {
+        b.disabled = !enabled;
+        b.setAttribute('aria-checked', String(b.dataset.mode.endsWith(auto ? 'auto' : 'manual')));
+      });
+    }
     $$(`[data-pump-state="${n}"]`).forEach(el => { el.textContent = pumpLabel(p, fresh); });
     $$(`[data-pump-reason="${n}"]`).forEach(el => { el.textContent = fresh ? display(p.motivo) + (p.aviso ? ' · ' + p.aviso : '') : ''; });
-    $$(`[data-pump-dot="${n}"]`).forEach(el => { el.dataset.state = !fresh ? '' : on ? 'on' : (p.bloqueoTiempo || p.bloqueoAvance || p.bloqueoCruce) ? 'bad' : p.modo === 'apagada' ? 'off' : 'auto'; });
+    $$(`[data-pump-dot="${n}"]`).forEach(el => { el.dataset.state = !fresh ? '' : on ? 'on' : blocked ? 'bad' : auto ? 'auto' : 'off'; });
+    $$(`[data-pump-level="${n}"]`).forEach(el => { el.style.width = (number(nivelCasa) ? clamp(nivelCasa) : 0) + '%'; });
+    $$(`[data-pump-level-text="${n}"]`).forEach(el => { el.textContent = number(nivelCasa) ? `Vivienda ${n}: ${Math.round(clamp(nivelCasa))}%` : `Vivienda ${n}: sin lectura`; });
+    $$(`[data-manual-actions="${n}"]`).forEach(el => { el.hidden = fresh && auto; });
+    $$(`[data-auto-note="${n}"]`).forEach(el => {
+      el.hidden = !(fresh && auto);
+      el.textContent = `Manda agua sola cuando la vivienda baja de ${rearme}% y se apaga en ${lleno}%, si hay agua en el tinaco principal.`;
+    });
     $$(`[data-pump-on="${n}"]`).forEach(b => {
-      b.disabled = !enabled || enLimite || (on && p.modo === 'manual');
+      b.disabled = !enabled || enLimite || on;
       b.title = enLimite ? `La vivienda está en ${Math.round(nivelCasa)}%: no se enciende en ${limite}% o más.` : `Llenar ahora hasta ${limite}%`;
     });
-    $$(`[data-pump-off="${n}"]`).forEach(b => { b.disabled = !enabled || (p.modo === 'apagada' && !on); });
+    $$(`[data-pump-off="${n}"]`).forEach(b => { b.disabled = !enabled || !on; });
   }
-  $$('[data-pumps-off]').forEach(b => { b.disabled = !enabled; });
-  $$('[data-pump-message]').forEach(el => { el.textContent = demo ? 'En la demostración los botones no envían órdenes.' : pumpMessage; });
+  $$('[data-pumps-off], [data-pumps-auto]').forEach(b => { b.disabled = !enabled; });
+  $$('[data-pump-message]').forEach(el => { el.textContent = demo ? (pumpMessage || 'Demostración: los botones cambian la simulación, no el ESP32.') : pumpMessage; });
 }
 async function sendPump(targets, code) {
   if (!canPump() || pumpSending) return;
+  if (demo) { demoPumpOrder(targets, code); return; }
   if (freshness() !== 'online') { pumpMessage = 'El ESP32 no está en línea; no se envió la orden.'; renderPumps(); return; }
   const token = generation;
   const id = Math.floor(now()) * 10 + code;
   const updates = {}; for (const n of targets) updates['bomba' + n] = id;
   pumpSending = true; pumpMessage = 'Esperando al ESP32…'; pumpPending = { id, targets, start: Date.now() }; renderPumps();
   try { await firebase.update(firebase.ref(firebase.db, 'controlBombas'), updates); }
-  catch (e) { if (token === generation) { pumpPending = null; pumpMessage = 'No se pudo enviar: ' + (e.code || 'revisa las reglas de Firebase'); } }
+  catch (e) { if (token === generation) { pumpPending = null; pumpMessage = 'No se pudo enviar: ' + (e.code === 'PERMISSION_DENIED' ? 'sin permiso (reglas de Firebase)' : e.code || 'error'); } }
   finally { if (token === generation) { pumpSending = false; renderPumps(); } }
+}
+// Indicadores de arriba (Inicio).
+function renderKpis() {
+  const fresh = sensorsFresh(), pf = pumpsFresh();
+  countTo($('kpiMain'), fresh && number(tankData('principal').nivel) ? Math.round(clamp(tankData('principal').nivel)) : null);
+  text('kpiPumps', pf ? `${[1, 2].filter(n => pumpData['bomba' + n]?.encendida === true).length} de 2` : '—');
+  const full = number(pumpData?.llenoVivienda) ? pumpData.llenoVivienda : 90;
+  text('kpiHouses', fresh ? `${[1, 2].filter(n => number(tankData(TANKS[n].key).nivel) && tankData(TANKS[n].key).nivel >= full - 5).length} de 2` : '—');
+  text('kpiSignal', number(device?.senal) ? signalWord(device.senal) : '—');
 }
 
 // 06. Alertas: calculadas con los datos más recientes ---------------------
@@ -361,6 +406,8 @@ function computeAlerts() {
   const st = freshness();
   if (st === 'offline') add('bad', 'El ESP32 no está mandando datos', 'Revisa su alimentación, que el hotspot esté en 2.4 GHz y que el teléfono tenga datos.', 'esp');
   if (!demo && device?.reinicio === 'baja_energia' && st === 'online') add('warn', 'El ESP32 se reinició por falta de energía', 'Pasa cuando una bomba arranca en la misma fuente. Usa una fuente aparte para las bombas.');
+  const unread = role && !role.house ? unreadCount() : 0;
+  if (unread) add('fill', unread === 1 ? 'Tienes 1 mensaje nuevo de una vivienda' : `Tienes ${unread} mensajes nuevos de las viviendas`, 'Ábrelos en Avisos para responder.', 'mensajes');
   if (pumpsFresh() && pumpData.desborde) add('warn', `Vivienda ${pumpData.casaDesborde || ''} está al 100%`, 'Su bomba no enciende hasta que baje. La otra vivienda se sigue llenando con su propia bomba.', 'desborde');
   if (sensorsFresh()) {
     TANKS.forEach(t => {
@@ -391,6 +438,7 @@ function renderAlerts() {
 // Solo se avisa cuando algo EMPIEZA a pasar. Cada vivienda recibe los de su tinaco.
 const NOTIF_OPTIONS = {
   admin: [
+    ['mensajes', 'Una vivienda me manda un mensaje'],
     ['llenando', 'Una vivienda empieza a llenarse'],
     ['lleno', 'Una vivienda ya se llenó'],
     ['desborde', 'Una vivienda llega al 100%'],
@@ -399,13 +447,14 @@ const NOTIF_OPTIONS = {
     ['esp', 'El ESP32 deja de mandar datos']
   ],
   house: [
+    ['respuesta', 'El administrador responde mis mensajes'],
     ['llenando', 'Mi tinaco empieza a llenarse'],
     ['lleno', 'Mi tinaco ya se llenó'],
     ['bajo', 'Mi tinaco baja de 25%'],
     ['desborde', 'Mi tinaco llega al 100%']
   ]
 };
-let notifPrefs = { llenando: true, lleno: true, desborde: true, principal: true, bloqueo: true, esp: true, bajo: true, ...store.get('aqua-avisos', {}) };
+let notifPrefs = { mensajes: true, respuesta: true, llenando: true, lleno: true, desborde: true, principal: true, bloqueo: true, esp: true, bajo: true, ...store.get('aqua-avisos', {}) };
 let notifEnabled = store.get('aqua-avisos-on', false);
 let swReg = null, lastConditions = null;
 const lastNotified = {};
@@ -712,6 +761,143 @@ function renderUsage() {
     (j, v) => `Vivienda ${j + 1}: ${v.toFixed(1)} ${amount(1, j + 1).unit}`);
 }
 
+// 08C. Mensajes de las viviendas al administrador: /mensajes/casaN/{id}
+// La vivienda crea; el administrador u operador marca visto, responde o borra.
+const MSG_TYPES = {
+  agua: ['drop', 'Necesito agua'], bomba: ['pump', 'Mi bomba no funciona'], fuga: ['alert', 'Hay una fuga'],
+  sensor: ['sensor', 'El nivel marca mal'], otro: ['list', 'Otro']
+};
+let messages = null, myMessages = null, msgStatusText = '', msgType = null, lastSent = 0;
+let seenMsgIds = null, seenReplies = null;
+const msgWhen = t => {
+  if (!number(t)) return '';
+  const k = dayKey(new Date(t)), today = dayKey(new Date());
+  return (k === today ? 'hoy ' : k === shiftDay(today, -1) ? 'ayer ' : fmtDia.format(t) + ' · ') + fmtHora.format(t);
+};
+function allMessages() {
+  const out = [];
+  for (const casa of ['casa1', 'casa2']) for (const [id, m] of Object.entries(messages?.[casa] || {})) if (m && m.texto) out.push({ ...m, id, casa });
+  return out.sort((a, b) => (b.t || 0) - (a.t || 0));
+}
+const unreadCount = () => allMessages().filter(m => !m.leido).length;
+function onMessages() {
+  const list = allMessages();
+  // Mensajes nuevos -> aviso (no al cargar la primera vez).
+  if (seenMsgIds) {
+    for (const m of list) if (!seenMsgIds.has(m.casa + m.id) && !m.leido) {
+      const title = `${m.casa === 'casa1' ? 'Vivienda 1' : 'Vivienda 2'}: ${MSG_TYPES[m.tipo]?.[1] || 'Mensaje'}`;
+      toast(title, m.texto, m.tipo === 'fuga' || m.tipo === 'bomba' ? 'bad' : 'fill');
+      if (notifPrefs.mensajes && !demo) notify(title, m.texto, 'aqua-msg-' + m.id);
+    }
+  }
+  seenMsgIds = new Set(list.map(m => m.casa + m.id));
+  const n = unreadCount();
+  document.querySelectorAll('.nav-link[data-page="events"]').forEach(a => {
+    let b = a.querySelector('.nav-badge');
+    if (!b) { b = document.createElement('span'); b.className = 'nav-badge'; a.append(b); }
+    b.textContent = n; b.hidden = n === 0;
+  });
+  if (currentPage === 'events') renderInbox();
+}
+function renderInbox() {
+  const box = $('inbox'); if (!box) return;
+  const kept = {};
+  box.querySelectorAll('[data-reply-input]').forEach(i => { if (i.value) kept[i.dataset.replyInput] = i.value; });
+  const list = allMessages();
+  const html = list.map(m => {
+    const key = `${m.casa}/${m.id}`, n = m.casa === 'casa1' ? 1 : 2, [ic, label] = MSG_TYPES[m.tipo] || MSG_TYPES.otro;
+    return `<article class="msg ${m.leido ? '' : 'unread'}" style="--c:var(--t${n})">
+      <div class="msg-head"><span class="msg-house">Vivienda ${n}</span><span class="msg-type">${iconSVG(ic)}${esc(label)}</span><time>${msgWhen(m.t)}</time></div>
+      <p class="msg-text">${esc(m.texto)}</p>
+      ${m.respuesta ? `<p class="msg-reply"><b>Tu respuesta${number(m.respondido) ? ' · ' + msgWhen(m.respondido) : ''}:</b> ${esc(m.respuesta)}</p>` : ''}
+      <div class="msg-actions">
+        <input type="text" maxlength="300" placeholder="Responder a la vivienda ${n}…" data-reply-input="${key}">
+        <button class="btn small" type="button" data-reply="${key}">${iconSVG('send')}Responder</button>
+        ${m.leido ? '' : `<button class="btn ghost small" type="button" data-read="${key}">Visto</button>`}
+        <button class="icon-btn" type="button" data-del="${key}" title="Borrar mensaje" aria-label="Borrar mensaje">${iconSVG('trash')}</button>
+      </div>
+    </article>`;
+  }).join('');
+  setHTML(box, html);
+  box.querySelectorAll('[data-reply-input]').forEach(i => { if (kept[i.dataset.replyInput]) i.value = kept[i.dataset.replyInput]; });
+  show('inboxEmpty', !list.length);
+  text('inboxEmpty', messages === null && !demo ? 'Cargando mensajes…' : 'No hay mensajes de las viviendas.');
+  const n = unreadCount();
+  text('msgCount', n); show('msgCount', n > 0);
+}
+async function msgUpdate(key, data, okText) {
+  if (demo) {
+    const [casa, id] = key.split('/');
+    if (data === null) delete messages[casa][id]; else Object.assign(messages[casa][id], data, data.respondido ? { respondido: Date.now() } : {});
+    toast('Demostración', okText, 'ok'); onMessages(); return;
+  }
+  try {
+    const ref = firebase.ref(firebase.db, 'mensajes/' + key);
+    if (data === null) await firebase.remove(ref); else await firebase.update(ref, data);
+    toast('Listo', okText, 'ok');
+  } catch (e) { toast('No se pudo', e.code === 'PERMISSION_DENIED' ? 'Sin permiso: revisa las reglas de Firebase.' : (e.code || 'error'), 'bad'); }
+}
+function inboxClick(e) {
+  const r = e.target.closest('[data-reply]'), v = e.target.closest('[data-read]'), d = e.target.closest('[data-del]');
+  if (r) {
+    const key = r.dataset.reply, input = document.querySelector(`[data-reply-input="${key}"]`), txt = input?.value.trim();
+    if (!txt) { input?.focus(); return; }
+    msgUpdate(key, { respuesta: txt.slice(0, 300), respondido: demo ? 1 : firebase.serverTimestamp(), leido: true }, 'Respuesta enviada a la vivienda.');
+    input.value = '';
+  } else if (v) msgUpdate(v.dataset.read, { leido: true }, 'Mensaje marcado como visto.');
+  else if (d) {
+    if (!d.classList.contains('confirm')) { d.classList.add('confirm'); d.title = 'Toca otra vez para borrar'; setTimeout(() => d.classList.remove('confirm'), 3000); return; }
+    msgUpdate(d.dataset.del, null, 'Mensaje borrado.');
+  }
+}
+// Vivienda: escribir y ver sus mensajes.
+function renderCompose() {
+  $$('[data-msg-type]').forEach(b => b.classList.toggle('active', b.dataset.msgType === msgType));
+  const wait = Math.ceil((20000 - (Date.now() - lastSent)) / 1000);
+  $('msgSend').disabled = !msgType || !connected || wait > 0;
+  text('msgStatus', msgStatusText || (!connected ? 'Sin conexión.' : wait > 0 ? `Puedes mandar otro en ${wait} s.` : msgType ? `Motivo: ${MSG_TYPES[msgType][1]}` : 'Elige un motivo.'));
+}
+async function sendMessage() {
+  if (!role?.house || !msgType || !firebase) return;
+  const texto = ($('msgText').value.trim() || MSG_TYPES[msgType][1]).slice(0, 300);
+  $('msgSend').disabled = true; msgStatusText = 'Enviando…'; renderCompose();
+  try {
+    await firebase.push(firebase.ref(firebase.db, 'mensajes/' + role.house), { tipo: msgType, texto, t: firebase.serverTimestamp(), leido: false });
+    lastSent = Date.now(); msgType = null; $('msgText').value = ''; msgStatusText = '';
+    const c = document.querySelector('.compose'); c.classList.remove('sent'); void c.offsetWidth; c.classList.add('sent');
+    toast('Mensaje enviado', 'El administrador lo verá en su página.', 'ok');
+  } catch (e) { msgStatusText = e.code === 'PERMISSION_DENIED' ? 'Sin permiso para enviar (reglas de Firebase).' : 'No se pudo enviar.'; }
+  renderCompose();
+}
+function renderMyMessages() {
+  const list = Object.entries(myMessages || {}).filter(([, m]) => m && m.texto).map(([id, m]) => ({ ...m, id })).sort((a, b) => (b.t || 0) - (a.t || 0));
+  if (seenReplies) for (const m of list) if (m.respuesta && !seenReplies.has(m.id)) {
+    toast('El administrador respondió', m.respuesta, 'ok');
+    if (notifPrefs.respuesta) notify('El administrador respondió', m.respuesta, 'aqua-resp-' + m.id);
+  }
+  seenReplies = new Set(list.filter(m => m.respuesta).map(m => m.id));
+  setHTML($('myMessages'), list.map(m => {
+    const [ic, label] = MSG_TYPES[m.tipo] || MSG_TYPES.otro;
+    const st = m.respuesta ? ['ok', 'Respondido'] : m.leido ? ['fill', 'Visto'] : ['', 'Enviado'];
+    return `<article class="msg mine">
+      <div class="msg-head"><span class="msg-type">${iconSVG(ic)}${esc(label)}</span><span class="msg-state ${st[0]}">${st[1]}</span><time>${msgWhen(m.t)}</time></div>
+      <p class="msg-text">${esc(m.texto)}</p>
+      ${m.respuesta ? `<p class="msg-reply"><b>Administrador:</b> ${esc(m.respuesta)}</p>` : ''}
+    </article>`;
+  }).join(''));
+  show('myMessagesEmpty', !list.length);
+}
+// Prioridad de llenado (orden 7).
+function renderPriority(online) {
+  const pr = pumpsFresh() ? (pumpData.prioridad || 0) : null;
+  $$('[data-priority]').forEach(b => {
+    b.classList.toggle('active', pr !== null && Number(b.dataset.priority) === pr);
+    b.disabled = !(demo || (online && role?.admin && !calPending)) || pr === null;
+  });
+  const m = calMessage.prio;
+  if (m) { text('priorityMsg', m.text); $('priorityMsg').className = 'note small cal-msg ' + (m.tone || ''); }
+}
+
 // 09. Eventos: los últimos 200 de /eventos -----------------------------------
 let eventsData = null, eventsStatus = 'Cargando…', eventFilter = 'todo';
 const FILTERS = { todo: null, bombas: ['bomba', 'orden'], proteccion: ['proteccion'], sistema: ['sistema', 'calibracion'] };
@@ -776,6 +962,7 @@ function renderCalibration() {
     calPending = null;
   }
   renderSwap(online);
+  renderPriority(online);
   TANKS.forEach((t, i) => {
     const x = fresh ? (sensorData?.[t.key] || {}) : {};
     const v = $('calV' + i), l = $('calL' + i);
@@ -803,10 +990,13 @@ function validCalibration(v, l) {
   if (v - l < 3) return 'Vacío debe ser al menos 3 cm mayor que lleno.';
   return '';
 }
-async function sendCalibration(i, accion) {
+async function sendCalibration(i, accion, extra) {
+  if (accion === 7 && demo) { demoPriority = extra; demoData(); renderAll(); toast('Demostración', extra ? `La vivienda ${extra} se llena primero.` : 'Las dos viviendas a la vez.', 'ok'); return; }
   if (demo || !role?.admin || !firebase || calPending) return;
   if (accion === 6) i = 'swap';
-  const payload = { t: firebase.serverTimestamp(), tanque: accion === 6 ? 0 : i, accion };
+  if (accion === 7) { if (demo) { demoPriority = extra; demoData(); renderAll(); return; } i = 'prio'; }
+  const payload = { t: firebase.serverTimestamp(), tanque: accion >= 6 ? 0 : i, accion };
+  if (accion === 7) payload.prioridad = extra;
   if (accion === 3) {
     const v = parseFloat($('calV' + i).value), l = parseFloat($('calL' + i).value);
     const err = validCalibration(v, l);
@@ -887,6 +1077,9 @@ function renderHouse() {
   }
   setWater('houseBig', lv);
   const filling = recent && houseData.llenando === true;
+  show('housePro', recent && houseData.prioridad === true);
+  text('housePump', !recent ? '—' : houseData.bombaBloqueada ? 'Detenida por seguridad' : filling ? 'Mandando agua'
+    : houseData.modoBomba === 'automatico' ? 'Automático · en espera' : houseData.modoBomba ? 'Manual · apagada' : '—');
   $('houseBigClip')?.classList.toggle('filling', filling);
   show('houseFilling', filling);
   $('houseLevel').innerHTML = lv === null ? '—' : Math.round(lv) + '<small>%</small>';
@@ -906,12 +1099,13 @@ function renderAll() {
   renderDevice();
   if (role.house) {
     renderHouse();
+    renderCompose();
     if (currentPage === 'settings') { renderNotifSettings(); renderTheme(); }
     checkNotifications();
     return;
   }
   renderPumps();   // Primero: resuelve confirmaciones pendientes
-  if (currentPage === 'overview') { renderNetwork(); renderAlerts(); }
+  if (currentPage === 'overview') { renderNetwork(); renderAlerts(); renderKpis(); }
   if (currentPage === 'sensors') renderSensors();
   if (currentPage === 'settings') { renderNotifSettings(); renderTheme(); renderCalibration(); renderPumpConfig(); }
   checkNotifications();
@@ -928,6 +1122,7 @@ function stopSession() {
   sensorData = null; pumpData = null; houseData = null;
   dayData = null; dayLoadedFor = null; eventsData = null; eventsStatus = 'Cargando…';
   usageDays = {}; usageLoadedAt = 0; usageStatus = '';
+  messages = null; myMessages = null; seenMsgIds = null; seenReplies = null; msgType = null; msgStatusText = '';
   pumpSending = false; pumpMessage = ''; pumpPending = null; calPending = null; calResult = null;
   for (const k in calMessage) delete calMessage[k];
   for (const k in calDirty) delete calDirty[k];
@@ -969,13 +1164,18 @@ function startListeners() {
   };
   listen('.info/connected', v => { connected = v === true; renderAll(); });
   listen('.info/serverTimeOffset', v => { offset = number(v) ? v : 0; });
-  if (role.house) { listen('viviendas/' + role.house, v => { houseData = v; renderHouse(); }); return; }
+  if (role.house) {
+    listen('viviendas/' + role.house, v => { houseData = v; renderHouse(); });
+    listen('mensajes/' + role.house, v => { myMessages = v; renderMyMessages(); }, () => { text('myMessagesEmpty', 'No se pudieron leer tus mensajes.'); });
+    return;
+  }
   listen('dispositivo', v => { device = v; renderAll(); });
   listen('sensores', v => { sensorData = v; renderAll(); });
   listen('bombas', v => { pumpData = v; renderAll(); });
   listen(firebase.query(firebase.ref(firebase.db, 'eventos'), firebase.limitToLast(200)), v => { eventsData = v; eventsStatus = ''; if (currentPage === 'events') renderEvents(); },
     e => { eventsStatus = e.code === 'PERMISSION_DENIED' ? 'Sin permiso para leer los eventos: publica las reglas nuevas de Firebase.' : 'No se pudieron leer los eventos.'; if (currentPage === 'events') renderEvents(); });
   if (role.admin) listen('calibracion/resultado', v => { calResult = v; checkCalibration(); }, () => {});
+  listen('mensajes', v => { messages = v || {}; onMessages(); }, () => { messages = {}; text('inboxEmpty', 'Sin permiso para leer los mensajes (reglas de Firebase).'); });
 }
 async function login(event) {
   event.preventDefault(); if (!firebase) return;
@@ -989,21 +1189,60 @@ async function login(event) {
 
 // 13. Demostración: valores ficticios; nunca escribe en Firebase -----------------
 let demoLevel = 73, demoSeconds = 0;
+// La demostración simula bombas, modos y prioridad (no toca Firebase).
+let demoHouses = [42, 86], demoModes = { 1: 'automatico', 2: 'automatico' }, demoManualOn = { 1: false, 2: false }, demoPriority = 0;
 function demoData() {
   const t = Date.now();
-  const houses = [42 + Math.round(Math.sin(demoSeconds / 40) * 3), 86];
   const mk = (nivel, vacio, lleno) => {
     const d = +(vacio - (vacio - lleno) * nivel / 100).toFixed(1);
     return { nivel, distanciaCm: d, ecoCm: d, ecosBuenos: 7, estadoUltrasonico: 'valido', vacioCm: vacio, llenoCm: lleno, ultimaActualizacion: t };
   };
-  sensorData = { principal: mk(demoLevel, 16, 5), casa1: mk(houses[0], 13, 5), casa2: mk(houses[1], 13, 5), ultimaActualizacion: t };
+  sensorData = { principal: mk(demoLevel, 16, 5), casa1: mk(Math.round(demoHouses[0]), 13, 5), casa2: mk(Math.round(demoHouses[1]), 13, 5), ultimaActualizacion: t };
   const agua = demoLevel >= 20;
-  const pump = nivel => {
-    const on = agua && nivel < 80;
-    return { encendida: on, modo: 'automatico', motivo: !agua ? 'Poca agua en el tinaco principal' : on ? 'Llenando (automático)' : 'La vivienda tiene agua suficiente' };
+  const state = {};
+  const order = demoPriority === 2 ? [2, 1] : [1, 2];
+  for (const n of order) {
+    const lv = demoHouses[n - 1], auto = demoModes[n] === 'automatico';
+    const prevOn = pumpData?.['bomba' + n]?.encendida === true;
+    let quiere = auto ? (lv < 85 || (prevOn && lv < 90)) : demoManualOn[n];
+    if (!auto && demoManualOn[n] && lv >= 90) { demoManualOn[n] = false; quiere = false; }
+    let on = agua && quiere && lv < 90;
+    let motivo = !agua ? 'Poca agua en el tinaco principal' : on ? (auto ? 'Llenando (automático)' : 'Llenando (manual)')
+      : auto ? 'La vivienda tiene agua suficiente' : 'Modo manual: apagada (presiona Encender)';
+    const prio = demoPriority && demoPriority !== n ? demoPriority : 0;
+    if (on && auto && prio && state['need' + prio]) { on = false; motivo = `Esperando: la vivienda ${prio} tiene prioridad`; }
+    state['need' + n] = agua && quiere && lv < 90;
+    state[n] = { encendida: on, modo: auto ? 'automatico' : (on ? 'manual' : 'apagada'), motivo };
+  }
+  pumpData = { bomba1: state[1], bomba2: state[2], arranque: 20, paro: 15, tiempoMax: 60, llenoVivienda: 90, rearmeVivienda: 85, limiteVivienda: 90,
+    aguaSuficiente: agua, cruzadas: false, desborde: false, casaDesborde: 0, prioridad: demoPriority, ultimaActualizacion: t };
+  device = { wifi: 'Red de ejemplo', ip: '192.168.0.50', version: '6.3', reinicio: 'encendido', senal: -58 + Math.round(Math.sin(demoSeconds / 12) * 5), tiempoActivo: 3600 + demoSeconds, ultimaActualizacion: t };
+}
+function demoPumpOrder(targets, code) {
+  for (const n of targets) {
+    if (code === 1) { demoModes[n] = 'manual'; demoManualOn[n] = true; }
+    if (code === 2) { demoModes[n] = 'manual'; demoManualOn[n] = false; }
+    if (code === 3) { demoModes[n] = 'automatico'; demoManualOn[n] = false; }
+    if (code === 4) { demoModes[n] = 'manual'; demoManualOn[n] = false; }
+  }
+  pumpMessage = ['', 'Demostración: bomba encendida.', 'Demostración: bomba apagada.', 'Demostración: modo automático.', 'Demostración: modo manual.'][code];
+  demoData(); renderAll();
+}
+// Cada 5 s: las viviendas con bomba encendida suben y todas gastan un poco.
+function demoStep() {
+  for (const n of [1, 2]) {
+    const on = pumpData?.['bomba' + n]?.encendida;
+    demoHouses[n - 1] = Math.max(3, Math.min(92, demoHouses[n - 1] + (on ? 7 : -1.2)));
+    if (on) demoLevel = Math.max(10, demoLevel - 1.5);
+  }
+  $('demoLevel').value = Math.round(demoLevel); text('demoLevelValue', Math.round(demoLevel) + '%');
+}
+function demoMessages() {
+  const t = Date.now(), m = 60000;
+  return {
+    casa1: { a1: { tipo: 'agua', texto: 'Hola, ya casi no tengo agua para lavar, ¿me pueden mandar?', t: t - 14 * m, leido: false } },
+    casa2: { b1: { tipo: 'bomba', texto: 'La bomba hace ruido pero no sube el agua.', t: t - 95 * m, leido: true, respuesta: 'Gracias, ya la revisamos: tenía aire. Ya funciona.', respondido: t - 80 * m } }
   };
-  pumpData = { bomba1: pump(houses[0]), bomba2: pump(houses[1]), arranque: 20, paro: 15, tiempoMax: 60, llenoVivienda: 80, rearmeVivienda: 50, limiteVivienda: 90, aguaSuficiente: agua, cruzadas: false, desborde: false, casaDesborde: 0, ultimaActualizacion: t };
-  device = { wifi: 'Red de ejemplo', ip: '192.168.0.50', version: '6.0', reinicio: 'encendido', senal: -58 + Math.round(Math.sin(demoSeconds / 12) * 5), tiempoActivo: 3600 + demoSeconds, ultimaActualizacion: t };
 }
 function demoDay(key) {
   const today = dayKey(new Date());
@@ -1040,14 +1279,17 @@ function demoEvents() {
   ];
   return Object.fromEntries(list.map(([dm, tipo, texto], i) => ['e' + i, { fecha: t + dm * m, tipo, texto }]));
 }
-function demoTick(advance) { if (advance) demoSeconds += 5; demoData(); renderAll(); }
+function demoTick(advance) { if (advance) { demoSeconds += 5; demoStep(); } demoData(); renderAll(); }
 function startDemo() {
   stopSession(); demo = true; connected = true; demoLevel = 73; demoSeconds = 0;
+  demoHouses = [42, 86]; demoModes = { 1: 'automatico', 2: 'automatico' }; demoManualOn = { 1: false, 2: false }; demoPriority = 0;
+  messages = demoMessages(); seenMsgIds = null;
   $('demoLevel').value = 73; text('demoLevelValue', '73%');
   eventsData = demoEvents(); eventsStatus = '';
   demoData();
   openShell({ name: 'Demostración', admin: false, pages: ['overview', 'sensors', 'history', 'consumo', 'events', 'settings'] });
   demoTimer = setInterval(() => demoTick(true), 5000);
+  onMessages();
 }
 
 
@@ -1118,6 +1360,19 @@ $$('#eventFilters [data-filter]').forEach(b => b.addEventListener('click', () =>
 }));
 $('notifEnable').addEventListener('click', toggleNotifications);
 $('swapButton').addEventListener('click', () => sendCalibration(0, 6));
+$$('[data-priority]').forEach(b => b.addEventListener('click', () => sendCalibration(0, 7, Number(b.dataset.priority))));
+$$('[data-mode]').forEach(b => b.addEventListener('click', () => {
+  const [n, m] = b.dataset.mode.split(':');
+  const sw = b.closest('.mode-switch');
+  if (sw.dataset.active === m) return;
+  sw.dataset.active = m;   // Se mueve de inmediato; el ESP32 confirma después
+  sendPump([Number(n)], m === 'auto' ? 3 : 4);
+}));
+$$('[data-pumps-auto]').forEach(b => b.addEventListener('click', () => sendPump([1, 2], 3)));
+$('inbox').addEventListener('click', inboxClick);
+$('inbox').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches('[data-reply-input]')) document.querySelector(`[data-reply="${e.target.dataset.replyInput}"]`)?.click(); });
+$$('[data-msg-type]').forEach(b => b.addEventListener('click', () => { msgType = msgType === b.dataset.msgType ? null : b.dataset.msgType; msgStatusText = ''; renderCompose(); }));
+$('msgSend').addEventListener('click', sendMessage);
 $('notifTest').addEventListener('click', () => notify('AquaSolidaria', 'Así se verán los avisos del sistema.', 'aqua-prueba'));
 $('demoLevel').addEventListener('input', e => { if (!demo) return; demoLevel = Number(e.target.value); text('demoLevelValue', demoLevel + '%'); demoTick(false); });
 $$('[data-pump-on]').forEach(b => b.addEventListener('click', () => sendPump([Number(b.dataset.pumpOn)], 1)));
